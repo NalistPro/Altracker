@@ -1,12 +1,5 @@
 {
  "top5": {
-  "2026-10-28": [
-   "TRX",
-   "AKE",
-   "QNT",
-   "JST",
-   "XMR"
-  ],
   "2026-10-29": [
    "AKE",
    "TRX",
@@ -216,6 +209,13 @@
    "PIEVERSE",
    "VVV",
    "ETHFI"
+  ],
+  "2026-11-28": [
+   "TRX",
+   "JST",
+   "PIEVERSE",
+   "VVV",
+   "WLFI"
   ]
  },
  "positions": {},
