@@ -1,12 +1,5 @@
 {
  "top5": {
-  "2026-10-30": [
-   "TRX",
-   "QNT",
-   "XMR",
-   "HYPE",
-   "JST"
-  ],
   "2026-10-31": [
    "TRX",
    "QNT",
@@ -216,6 +209,13 @@
    "PIEVERSE",
    "VVV",
    "WLFI"
+  ],
+  "2026-11-30": [
+   "TRX",
+   "PIEVERSE",
+   "JST",
+   "WLFI",
+   "VVV"
   ]
  },
  "positions": {},

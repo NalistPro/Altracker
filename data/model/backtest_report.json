@@ -1,5 +1,5 @@
 {
- "date_utc": "2026-11-30T09:54:41.683936+00:00",
+ "date_utc": "2026-12-01T17:26:57.868711+00:00",
  "parametres": {
   "horizon_jours": 20,
   "etiquette": "top 30% de l'univers sur 20 j",
@@ -17,7 +17,7 @@
   "indicateurs": 38,
   "periodes_test": 47,
   "test_du": "2023-01-01",
-  "test_au": "2026-11-09"
+  "test_au": "2026-11-10"
  },
  "qualite_prediction": {
   "auc": 0.558,
@@ -27,7 +27,7 @@
  },
  "strategies_top5": {
   "modele_top5": {
-   "rendement_moyen_20j_%": 3.39,
+   "rendement_moyen_20j_%": 3.41,
    "rendement_median_20j_%": 0.95,
    "periodes_positives_%": 53.3,
    "multiple_cumule_median": 5.54,
@@ -37,10 +37,10 @@
    ]
   },
   "modele_top5_liquide": {
-   "rendement_moyen_20j_%": 2.62,
-   "rendement_median_20j_%": 0.26,
-   "periodes_positives_%": 51.2,
-   "multiple_cumule_median": 2.82,
+   "rendement_moyen_20j_%": 2.61,
+   "rendement_median_20j_%": 0.25,
+   "periodes_positives_%": 51.1,
+   "multiple_cumule_median": 2.71,
    "multiple_cumule_min_max": [
     1.33,
     5.43
@@ -48,7 +48,7 @@
   },
   "momentum30_top5": {
    "rendement_moyen_20j_%": 5.43,
-   "rendement_median_20j_%": 2.22,
+   "rendement_median_20j_%": 2.24,
    "periodes_positives_%": 56.1,
    "multiple_cumule_median": 16.1,
    "multiple_cumule_min_max": [
@@ -57,37 +57,37 @@
    ]
   },
   "momentum90_top5": {
-   "rendement_moyen_20j_%": 4.83,
-   "rendement_median_20j_%": 2.39,
+   "rendement_moyen_20j_%": 4.85,
+   "rendement_median_20j_%": 2.4,
    "periodes_positives_%": 55.9,
    "multiple_cumule_median": 8.76,
    "multiple_cumule_min_max": [
     4.1,
-    19.74
+    20.27
    ]
   },
   "univers_equipondere": {
-   "rendement_moyen_20j_%": 2.37,
-   "rendement_median_20j_%": -0.2,
-   "periodes_positives_%": 49.2,
-   "multiple_cumule_median": 2.26,
+   "rendement_moyen_20j_%": 2.36,
+   "rendement_median_20j_%": -0.22,
+   "periodes_positives_%": 49.1,
+   "multiple_cumule_median": 2.24,
    "multiple_cumule_min_max": [
     1.88,
     2.64
    ]
   },
   "btc": {
-   "rendement_moyen_20j_%": 2.01,
-   "rendement_median_20j_%": 0.35,
-   "periodes_positives_%": 51.9,
-   "multiple_cumule_median": 2.65,
+   "rendement_moyen_20j_%": 1.99,
+   "rendement_median_20j_%": 0.34,
+   "periodes_positives_%": 51.8,
+   "multiple_cumule_median": 2.63,
    "multiple_cumule_min_max": [
     1.97,
-    3.21
+    3.13
    ]
   }
  },
- "modele_liquide_bat_l_univers_%_des_periodes": 47.8,
+ "modele_liquide_bat_l_univers_%_des_periodes": 47.9,
  "rendement_moyen_20j_par_annee_%": {
   "2023": {
    "modele_top5": 2.42,
@@ -111,61 +111,61 @@
    "btc": -0.38
   },
   "2026": {
-   "modele_top5": 6.41,
-   "modele_top5_liquide": 0.83,
+   "modele_top5": 6.49,
+   "modele_top5_liquide": 0.79,
    "momentum30_top5": 7.13,
-   "univers_equipondere": 0.54,
-   "btc": -2.05
+   "univers_equipondere": 0.5,
+   "btc": -2.11
   }
  },
  "indicateurs_les_plus_utiles": [
   {
    "nom": "dd365",
-   "importance": 0.0328
+   "importance": 0.0402
   },
   {
    "nom": "liq30",
-   "importance": 0.0198
+   "importance": 0.0157
   },
   {
    "nom": "corr_btc60",
-   "importance": 0.0146
-  },
-  {
-   "nom": "vol30",
-   "importance": 0.0133
+   "importance": 0.015
   },
   {
    "nom": "rk_vol30",
-   "importance": 0.0122
+   "importance": 0.0118
   },
   {
-   "nom": "rk_dd90",
-   "importance": 0.008
-  },
-  {
-   "nom": "dd_ath",
-   "importance": 0.0076
+   "nom": "vol30",
+   "importance": 0.0117
   },
   {
    "nom": "rk_vol_rel",
-   "importance": 0.0074
+   "importance": 0.0109
+  },
+  {
+   "nom": "dd_ath",
+   "importance": 0.0084
+  },
+  {
+   "nom": "rk_dd90",
+   "importance": 0.0079
   },
   {
    "nom": "btc_dist200",
-   "importance": 0.0071
-  },
-  {
-   "nom": "btc_ret30",
-   "importance": 0.0049
+   "importance": 0.0074
   },
   {
    "nom": "ret60",
-   "importance": 0.0041
+   "importance": 0.0061
   },
   {
-   "nom": "dist_sma50",
-   "importance": 0.0028
+   "nom": "btc_ret30",
+   "importance": 0.0054
+  },
+  {
+   "nom": "rk_ret90",
+   "importance": 0.0036
   }
  ],
  "avertissements": [
