@@ -1,25 +1,17 @@
 {
- "date_utc": "2026-12-05T09:07:27.002392+00:00",
- "jour_traite": "2026-12-05",
+ "date_utc": "2026-12-06T08:54:49.026966+00:00",
+ "jour_traite": "2026-12-06",
  "coins": 62,
  "statuts": {
-  "ok": 60,
-  "perime": 1,
-  "ignore": 1
+  "ok": 59,
+  "ignore": 3
  },
- "taux_echec_%": 1.6,
- "fear_greed": "ok (3226 jours, derniere 2026-12-05)",
+ "taux_echec_%": 0.0,
+ "fear_greed": "ok (3227 jours, derniere 2026-12-06)",
  "archivage": {
-  "global": "ok",
+  "global": "deja fait aujourd'hui",
   "derives": "ok (57 coins)",
   "tvl": "ok (27 coins)"
  },
- "problemes": {
-  "XMR": {
-   "statut": "perime",
-   "derniere_date": "2026-11-30",
-   "nouveaux_jours": 0,
-   "detail": "derniere bougie 2026-11-30"
-  }
- }
+ "problemes": {}
 }
