@@ -227,7 +227,7 @@ function toast(m,ms=3200){const e=$('#toast');e.textContent=m;e.classList.add('o
 
 /* ═════════ Données ═════════ */
 const RAW='https://raw.githubusercontent.com/NalistPro/Altracker/main/';
-async function j(u){for(const x of u.startsWith('http')?[u]:[u,RAW+u]){try{const r=await fetch(x,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}}throw new Error(u)}
+async function j(u){for(const x of u.startsWith('http')?[u]:[u,RAW+u]){try{const r=await fetch(x,{cache:'no-store'});if(r.ok){const tx=await r.text();return JSON.parse(tx.replace(/([:\[,]\s*)(-?Infinity|NaN)(?=\s*[,\]}])/g,'$1null'))}}catch(e){}}throw new Error(u)}
 const S={sc:null,det:null,live:null,px:{},sym:null,prof:'mid',amt:'',rg:90,proj:true,tab:'open',focus:null};
 let W=null;                                        // portefeuille fictif
 const FEE=.001,MIN=10,KEY='altracker_sim_v1';
