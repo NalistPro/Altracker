@@ -1,659 +1,402 @@
-<!DOCTYPE html>
-<html lang="fr" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Altracker — Top 100 Scout</title>
-<meta name="description" content="Classement des altcoins du top 100 par un modèle statistique.">
-<meta name="theme-color" content="#0a0e13">
-<meta name="color-scheme" content="dark light">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Altracker">
-<script>
-// Thème appliqué avant le premier rendu (évite le flash blanc)
-(function(){try{var th=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=th;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=th==='light'?'#f3f5f4':'#0a0e13'}catch(e){}})();
-</script>
-<style>
-:root,[data-theme=dark]{color-scheme:dark;--bg:#0a0e13;--s1:#111820;--s2:#18212b;--bd:#232d39;--tx:#e8edf2;--mu:#8a97a6;--ac:#2dd4bf;--up:#34d399;--dn:#f87171;--wa:#fbbf24;--sh:0 8px 30px #0008}
-[data-theme=light]{color-scheme:light;--bg:#f3f5f4;--s1:#fff;--s2:#eef1ef;--bd:#dde2de;--tx:#12171c;--mu:#5f6b76;--ac:#0b8a82;--up:#16794a;--dn:#b42318;--wa:#9a5b0a;--sh:0 8px 30px #0003}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior-y:contain;padding-top:env(safe-area-inset-top)}
-button,a{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}.err{color:var(--dn);font-weight:600}.s{font-size:13px}
-h2{font:700 18px/1.2 system-ui;margin:0;letter-spacing:-.01em}
-#app{max-width:760px;margin:0 auto;padding:0 14px calc(92px + env(safe-area-inset-bottom))}
+"""
+Altcoin Tracker - Lot 4 : indicateurs + modele de scoring + backtest walk-forward.
 
-/* ——— En-tête ——— */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 14px;margin:0 -14px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:-.02em;margin-right:auto}
-.logo img{width:28px;height:28px;border-radius:8px}
-.seg{display:flex;background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:2px}
-.seg button{padding:3px 9px;border-radius:8px;font-size:12px;font-weight:700;color:var(--mu)}
-.seg button[aria-pressed=true]{background:var(--ac);color:#04201d}
-.ib{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--s1);border:1px solid var(--bd);color:var(--mu)}
-.ib svg{width:18px;height:18px}
-.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-#ptr{position:fixed;top:calc(env(safe-area-inset-top) + 60px);left:50%;transform:translate(-50%,-80px);z-index:30;background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:6px 14px;font-size:12.5px;box-shadow:var(--sh);opacity:0;pointer-events:none}
+Principe
+  * Pour chaque coin et chaque jour, on calcule ~45 indicateurs (momentum, volatilite, volume,
+    drawdown, force relative vs BTC, contexte de marche, Fear & Greed, rangs entre coins).
+  * Etiquette : le coin finit-il dans les 30 % meilleurs de l'univers sur les 20 jours suivants ?
+  * Modele : gradient boosting sobre (HistGradientBoosting), entraine uniquement sur le passe.
+  * Backtest walk-forward : on entraine jusqu'a la date T (moins 21 jours de securite),
+    on teste sur les 30 jours suivants, puis on avance. Aucune donnee du futur n'est utilisee.
 
-/* ——— Bandeau d'infos ——— */
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mu);background:var(--s1);border:1px solid var(--bd);border-radius:20px;padding:3px 10px}
-.chip.w{color:var(--wa);border-color:color-mix(in srgb,var(--wa) 40%,var(--bd))}
-.chip i{width:7px;height:7px;border-radius:50%;background:var(--up)}
-.chip.w i{background:var(--wa)}
-.disc{border-left:3px solid var(--wa);padding:4px 12px;margin:12px 0 0;font-size:12.5px;color:var(--mu)}
-section{margin-top:26px}
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+Sorties (dans data/model/)
+  backtest_report.json   metriques du backtest
+  latest_scores.json     classement actuel des coins
+  scores_history.csv     historique des scores quotidiens (sert au test reel de 15 jours)
+"""
+import json
+import os
+import sys
+import warnings
+from datetime import datetime, timezone
 
-/* ——— Cartes marché ——— */
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;min-width:0}
-.card.wide{grid-column:1/-1}
-.ct{font-size:12.5px;font-weight:600;color:var(--mu)}
-.cb{font:700 26px/1.2 system-ui;font-variant-numeric:tabular-nums;margin-top:2px}
-.cb small{font-size:12.5px;font-weight:600;margin-left:6px}
-.card p{margin:6px 0 0;font-size:12px;color:var(--mu);line-height:1.4}
-.gauge{display:block;width:100%;max-width:260px;margin:0 auto}
-.gv{font:800 38px system-ui;fill:var(--tx)}
-.glab{text-align:center;font-weight:700;margin-top:-6px}
-.trk{position:relative;height:10px;border-radius:5px;margin:14px 0 6px;background:linear-gradient(90deg,#f97316,#eab308 50%,#22c55e)}
-.trk b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--s1);border:3px solid var(--tx);transform:translate(-50%,-50%)}
-.trk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bg);opacity:.9}
-.sp{display:block;width:100%;height:36px;margin-top:6px}
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import roc_auc_score
 
-/* ——— Top 5 ——— */
-.car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px -14px 0;padding:2px 14px 6px;scrollbar-width:none}
-.car::-webkit-scrollbar{display:none}
-.tc{flex:0 0 150px;scroll-snap-align:start;text-align:left;background:var(--s1);border:1px solid var(--bd);border-radius:18px;padding:12px;position:relative;overflow:hidden}
-.tc:active{transform:scale(.98)}
-.tc .rk{position:absolute;top:10px;right:12px;font-size:12px;font-weight:700;color:var(--mu)}
-.tc b.sy{display:block;font-size:17px;margin-top:8px}
-.tc .nm{font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tc .pr{font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
-.ring{display:block}.rt{font-weight:800;fill:var(--tx)}
+# --- Securite : un navigateur ne sait pas lire NaN / Infinity dans un JSON -> on les remplace par null
+import math as _math
+def _propre(o):
+    if isinstance(o, float): return None if (_math.isnan(o) or _math.isinf(o)) else o
+    if isinstance(o, dict): return {k: _propre(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)): return [_propre(v) for v in o]
+    return o
+_json_dump = json.dump
+json.dump = lambda obj, fp, **kw: _json_dump(_propre(obj), fp, **kw)
 
-/* ——— Variations 24 h ——— */
-.mv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.mv ul{list-style:none;margin:0;padding:0;background:var(--s1);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
-.mv li{display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid var(--bd);cursor:pointer;font-variant-numeric:tabular-nums}
-.mv li:last-child{border:0}
-.mv li:active{background:var(--s2)}
 
-/* ——— Carte thermique ——— */
-.pills{display:flex;gap:6px}
-.pill{padding:3px 11px;border-radius:20px;font-size:12.5px;font-weight:600;color:var(--mu);border:1px solid var(--bd);background:var(--s1)}
-.pill[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#04201d}
-.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px;margin-top:10px}
-.tile{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--bd) 60%,transparent);color:var(--tx);min-width:0}
-.tile b{font-size:12.5px}.tile small{font-size:10.5px;opacity:.85;font-variant-numeric:tabular-nums}
-.tile.dim{opacity:.55}
-.tile:active{transform:scale(.94)}
+warnings.filterwarnings("ignore")
 
-/* ——— Liste ——— */
-.tools{display:flex;flex-direction:column;gap:10px;margin:12px 0 0}
-.search{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:0 12px}
-.search svg{width:16px;height:16px;color:var(--mu);flex:none}
-.search input{flex:1;min-width:0;background:none;border:0;color:var(--tx);font:inherit;padding:10px 0}
-.search input:focus-visible{outline:0}
-.srt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
-.srt::-webkit-scrollbar{display:none}
-.srt .pill{white-space:nowrap;flex:none}
-.sw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);white-space:nowrap;flex:none;margin-left:auto}
-.sw input{accent-color:var(--ac);width:16px;height:16px}
-.rl{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.row{display:grid;grid-template-columns:22px 40px minmax(0,1fr) 70px auto 34px;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:9px 10px 9px 12px;cursor:pointer}
-.row:active{background:var(--s2)}
-.row .rk{font-size:12px;color:var(--mu);text-align:right;font-variant-numeric:tabular-nums}
-.row .who{min-width:0}.row .who b{display:block}
-.row .who span{display:block;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .pr{text-align:right;font-variant-numeric:tabular-nums}
-.row .pr b{display:block}.row .pr small{font-size:12px}
-.row .low{font-size:10.5px;color:var(--wa);margin-left:4px;font-weight:600}
-.st{width:34px;height:34px;display:grid;place-items:center;color:var(--mu);border-radius:50%}
-.st svg{width:19px;height:19px}
-.st[aria-pressed=true]{color:var(--wa)}.st[aria-pressed=true] svg{fill:currentColor}
-.more{text-align:center;margin:12px 0 0}.more button{border:1px solid var(--bd);background:var(--s1);border-radius:20px;padding:7px 20px;font-size:13.5px}
-.empty{text-align:center;color:var(--mu);padding:36px 10px;background:var(--s1);border:1px dashed var(--bd);border-radius:16px}
-@media(max-width:430px){.row{grid-template-columns:40px minmax(0,1fr) 54px auto 30px;gap:8px;padding-left:10px}.row .rk{display:none}.row .sp2 svg{width:54px}}
+DATA = sys.argv[1] if len(sys.argv) > 1 else "data"
+OUT = os.path.join(DATA, "model")
+os.makedirs(OUT, exist_ok=True)
 
-/* ——— Barre du bas ——— */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
-nav .in{display:flex;width:100%;max-width:760px}
-nav button,nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 7px;font-size:11px;font-weight:600;color:var(--mu);text-decoration:none}
-nav svg{width:22px;height:22px}
-nav [aria-current=page]{color:var(--ac)}
+H = 20               # horizon (jours) : milieu de la fourchette swing 15-30 j
+GAP = H + 1          # jours de securite entre entrainement et test (evite les fuites)
+TOP_Q = 0.70         # etiquette = parmi les 30 % meilleurs
+MIN_AGE = 100        # on ignore les 100 premiers jours d'un coin (lancement tres bruite)
+TEST_START = "2023-01-01"
+TEST_STEP = 30
+N_PICK = 5
+MIN_VOL_USD = 2_000_000   # volume moyen 30 j minimum (sur la bourse source) pour etre eligible au top 5
+COST = 0.004         # 0,4 % par cycle de 20 j (frais + glissement, aller-retour)
+PARAMS = dict(max_depth=3, learning_rate=0.05, max_iter=150, min_samples_leaf=300,
+              l2_regularization=5.0, max_bins=64, random_state=0)
 
-/* ——— Fiche détail (bottom sheet) ——— */
-dialog{border:0;padding:0;background:var(--s1);color:var(--tx);width:100%;max-width:640px;max-height:92vh;max-height:92dvh;margin:auto auto 0;border-radius:24px 24px 0 0;box-shadow:var(--sh);overflow:hidden}
-dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
-dialog::backdrop{background:#0009;backdrop-filter:blur(2px);animation:fd .2s}
-@keyframes up{from{transform:translateY(40px);opacity:0}}@keyframes fd{from{opacity:0}}
-@media(min-width:700px){dialog{margin:auto;border-radius:24px;max-height:86vh}}
-.grab{width:40px;height:4px;border-radius:2px;background:var(--bd);margin:8px auto 0;flex:none}
-.sb{overflow-y:auto;padding:12px 18px calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}
-.dh{display:flex;align-items:center;gap:12px}
-.dh h3{margin:0;font-size:22px;line-height:1.1}.dh .grow{flex:1;min-width:0}
-.px{font:800 28px system-ui;font-variant-numeric:tabular-nums;margin-top:12px}
-.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;border:1px solid currentColor;margin-left:8px;vertical-align:middle}
-.tip{font-size:13px;color:var(--mu);min-height:20px;font-variant-numeric:tabular-nums}
-#ch{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair;margin-top:4px}
-.ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
-.lg{display:flex;gap:6px}
-.lg button{font-size:12px;font-weight:600;color:var(--mu);border:1px solid var(--bd);border-radius:20px;padding:2px 9px;display:flex;align-items:center;gap:5px}
-.lg button i{width:10px;height:3px;border-radius:2px;background:var(--c)}
-.lg button[aria-pressed=false]{opacity:.45}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
-.stat{background:var(--s2);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13.5px;font-variant-numeric:tabular-nums}
-.stat span:first-child{color:var(--mu);font-size:12.5px}
-.rsi{margin-top:14px}
-.rsi .trk{background:linear-gradient(90deg,#22c55e 0 30%,var(--bd) 30% 70%,#ef4444 70%);margin:10px 0 4px;opacity:.9}
-.rsi .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--mu)}
-h4{margin:20px 0 2px;font-size:15px}
-.ev{display:grid;grid-template-columns:minmax(90px,130px) 1fr 44px;gap:8px;align-items:center;font-size:13px;margin-top:8px}
-.ev div{position:relative;height:8px;background:var(--s2);border-radius:4px}
-.ev div:before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--bd)}
-.ev i{position:absolute;top:0;height:100%;border-radius:4px}.ev .p{background:var(--up)}.ev .n{background:var(--dn)}
-.ev b{text-align:right;font-variant-numeric:tabular-nums}
 
-/* ——— Divers ——— */
-#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
-#toast.on{opacity:1;transform:translate(-50%,0)}
-.ios{display:flex;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:13px}
-.ios button{margin-left:auto;color:var(--mu);font-size:20px;line-height:1}
-footer{margin-top:34px;font-size:12px;color:var(--mu);text-align:center}
-.sk{height:84px;border-radius:16px;margin-top:10px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:sk 1.3s infinite}@keyframes sk{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* ═════ AJOUT : reco n°1 + 3 indicateurs + top 5 égal ═════ */
-.hero{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 14%,var(--s1)),var(--s1) 62%);border:1px solid color-mix(in srgb,var(--ac) 45%,var(--bd));border-radius:20px;padding:14px;cursor:pointer}
-.hero:active{transform:scale(.995)}
-.hero .kick{font-size:12.5px;font-weight:700;color:var(--ac)}
-.hh{display:flex;align-items:center;gap:12px;margin-top:8px}
-.hh .grow{flex:1;min-width:0}.hh h3{margin:0;font-size:24px;line-height:1.1}
-.hp{display:flex;align-items:center;gap:4px}.hpx{font:800 22px system-ui;font-variant-numeric:tabular-nums}
-.hg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
-.hg div{background:var(--s2);border-radius:12px;padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;min-width:0}
-.hg span{display:block;font-size:11px;color:var(--mu)}
-.hw{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;align-items:center}
-.hw ul{margin:0;padding:0;list-style:none;font-size:13px}.hw li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
-.hw .ct{margin-bottom:2px}
-.hero .sp{height:44px}
-.hero .note{margin:10px 0 0;font-size:12px;color:var(--mu)}
-.hero .go{margin-top:6px;font-size:13px;font-weight:700;color:var(--ac)}
-.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.tri .card{display:flex;flex-direction:column;padding:10px 12px}
-.tri .cb{font-size:22px}
-.tri .card p{font-size:11.5px}
-.tri .trk{margin:12px 0 6px}
-.tri .push{margin-top:auto}
-.mcb{position:relative;height:10px;border-radius:5px;background:var(--s2);overflow:hidden;margin-top:12px}
-.mcb i{display:block;height:100%;background:var(--ac);border-radius:5px}
-.mcl{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--mu);margin-top:4px}
-.car{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;overflow:visible;margin:10px 0 0;padding:0}
-.tc{flex:none;min-width:0;text-align:center;padding:10px 8px}
-.tc .ring{display:block;margin:0 auto;width:100%;max-width:52px;height:auto}
-.tc svg:not(.ring){display:block;width:100%;height:24px;margin-top:4px}
-.tc b.sy{font-size:15px}
-@media(max-width:520px){
- .tri{gap:6px}.tri .card{padding:9px 8px}.tri .cb{font-size:17px}.tri .ct{font-size:11px}
- .tri .card p{display:none}.tri .cb small{display:block;margin:0;font-size:11px}
- .car{gap:5px}.tc{padding:8px 4px;border-radius:14px}.tc .rk,.tc .nm{display:none}
- .tc b.sy{font-size:13px;margin-top:6px}.tc .pr{font-size:11px}.tc .s{font-size:10.5px}
- .hg{grid-template-columns:repeat(2,minmax(0,1fr))}.hw{grid-template-columns:1fr}
+# ------------------------------------------------------------------
+# 1. Chargement
+# ------------------------------------------------------------------
+def lire(path):
+    df = pd.read_csv(path, parse_dates=["date"]).set_index("date").sort_index()
+    for c in df.columns:
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+    return df
+
+
+univers = json.load(open(os.path.join(DATA, "universe.json"), encoding="utf-8"))["coins"]
+univers = [u for u in univers if u.get("statut") == "ok"]
+series = {u["symbole"]: lire(os.path.join(DATA, "history", u["fichier"])) for u in univers}
+noms = {u["symbole"]: u["nom"] for u in univers}
+btc = lire(os.path.join(DATA, "history", "BTC.csv"))
+eth = lire(os.path.join(DATA, "history", "ETH.csv"))
+fng = pd.read_csv(os.path.join(DATA, "history", "_fear_greed.csv"), parse_dates=["date"]).set_index("date")["valeur"]
+
+coins = sorted(series)
+debut = min(d.index.min() for d in series.values())
+fin = max(d.index.max() for d in series.values())  # un coin perime est simplement ignore le dernier jour
+idx = pd.date_range(debut, fin, freq="D")
+
+
+def matrice(col):
+    return pd.DataFrame({s: series[s][col] for s in coins}).reindex(idx)
+
+
+close, high, low = matrice("close"), matrice("high"), matrice("low")
+qv = matrice("quote_volume").where(lambda x: x > 0)
+btc_c = btc["close"].reindex(idx)
+eth_c = eth["close"].reindex(idx)
+print(f"Donnees : {len(coins)} coins, {idx[0].date()} -> {idx[-1].date()}")
+
+
+# ------------------------------------------------------------------
+# 2. Indicateurs
+# ------------------------------------------------------------------
+def bc(s):  # serie de marche -> meme valeur pour tous les coins
+    return pd.DataFrame(np.repeat(s.to_numpy()[:, None], len(coins), axis=1), index=s.index, columns=coins)
+
+
+lr = np.log(close).diff()
+F = {}
+for n in (1, 3, 7, 14, 30, 60, 90):
+    F[f"ret{n}"] = np.log(close / close.shift(n))
+F["vol7"] = lr.rolling(7).std()
+F["vol30"] = lr.rolling(30).std()
+F["vol_ratio"] = F["vol7"] / F["vol30"]
+for n in (20, 50, 100):
+    F[f"dist_sma{n}"] = close / close.rolling(n).mean() - 1
+d = close.diff()
+up, dn = d.clip(lower=0).rolling(14).mean(), (-d.clip(upper=0)).rolling(14).mean()
+F["rsi14"] = 100 - 100 / (1 + up / dn.replace(0, np.nan))
+F["dd90"] = close / close.rolling(90).max() - 1
+F["dd365"] = close / close.rolling(365, min_periods=180).max() - 1
+F["atr14"] = ((high - low) / close).rolling(14).mean()
+F["vol_rel"] = np.log(qv.rolling(7).mean() / qv.rolling(90, min_periods=60).mean())
+F["liq30"] = np.log(qv.rolling(30).mean())
+F["dd_ath"] = close / close.cummax() - 1  # distance au plus haut de tout l'historique (depuis 2021)
+
+blr = np.log(btc_c).diff()
+F["corr_btc60"] = lr.rolling(60).corr(blr)
+F["rel7"] = F["ret7"].sub(np.log(btc_c / btc_c.shift(7)), axis=0)
+F["rel30"] = F["ret30"].sub(np.log(btc_c / btc_c.shift(30)), axis=0)
+
+# contexte de marche (identique pour tous les coins un jour donne)
+fng_s = fng.reindex(idx).ffill()
+marche = {
+    "btc_ret7": np.log(btc_c / btc_c.shift(7)),
+    "btc_ret30": np.log(btc_c / btc_c.shift(30)),
+    "btc_vol30": blr.rolling(30).std(),
+    "btc_dist200": btc_c / btc_c.rolling(200, min_periods=120).mean() - 1,
+    "ethbtc_ret30": np.log((eth_c / btc_c) / (eth_c / btc_c).shift(30)),
+    "fng": fng_s,
+    "fng_chg7": fng_s - fng_s.shift(7),
+    "alt_ret30": F["ret30"].median(axis=1),
+    "breadth30": (F["ret30"] > 0).where(F["ret30"].notna()).mean(axis=1),
 }
-/* ═════ v3 : Fear & Greed, 4 bulles, fiabilité ═════ */
-.fng{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 14px}
-.fng .fgl{flex:1;min-width:0}.fng .gauge{flex:none;width:44%;max-width:170px;margin:0}
-.fng .glab{text-align:left;margin:2px 0 0;font-size:16px}
-.quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.sq{display:flex;flex-direction:column;justify-content:space-between;gap:4px;aspect-ratio:1;min-width:0;padding:9px 9px 8px;text-align:left;background:var(--s1);border:1px solid var(--bd);border-radius:18px}
-.sq[aria-pressed=true]{border-color:var(--ac)}
-.sq .ct{font-size:11px;line-height:1.2;overflow-wrap:anywhere}
-.sq b{font:800 20px/1.1 system-ui;font-variant-numeric:tabular-nums}
-.sq small{font-size:11px;font-weight:600;line-height:1.2}
-.sq .bar{height:5px;border-radius:3px;background:var(--s2);overflow:hidden}.sq .bar i{display:block;height:100%;background:var(--ac)}
-.qi{margin:8px 2px 0;font-size:12.5px;color:var(--mu);line-height:1.45}
-.tk{margin-top:10px}
-.tk .top3{display:flex;align-items:center;gap:14px}
-.tk .big{flex:none}.tk .tx{min-width:0;font-size:13px}.tk .tx b{font-size:15px}
-.tk .st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
-.tk .st4 div{background:var(--s2);border-radius:12px;padding:6px 8px;font:700 15px system-ui;font-variant-numeric:tabular-nums}
-.tk .st4 span{display:block;font:500 10.5px system-ui;color:var(--mu)}
-.lt{display:grid;grid-template-columns:1.1fr .9fr 1fr 1fr;gap:6px;font-size:12.5px;padding:5px 0;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}
-.lt.h{color:var(--mu);font-size:11px;border-top:0}
-@media(max-width:520px){.sq b{font-size:15px}.sq .ct{font-size:10px}.sq small{font-size:10px}.sq{padding:7px 7px 6px;border-radius:14px}.fng .gauge{width:46%}}
-/* ═════ v4 : grille 2x2 + newsletter ═════ */
-.nl{margin-top:10px}
-.nl .nlr{display:flex;gap:8px;margin-top:10px}
-.nl input[type=email]{flex:1;min-width:0;background:var(--s2);border:1px solid var(--bd);border-radius:12px;color:var(--tx);font:inherit;padding:10px 12px}
-.nl .nlb{background:var(--ac);color:#04201d;border-color:var(--ac);padding:8px 16px;font-size:14px;font-weight:700}
-.nl .nlc{margin-top:10px;white-space:normal;align-items:flex-start;font-size:12px;margin-left:0}
-.nl .nlc input{margin-top:2px;flex:none}
-.nl #nlm{margin-top:8px;font-size:13px;color:var(--tx)}
-</style>
-</head>
-<body>
-<div id="ptr"></div>
-<main id="app"><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
-<div id="toast" role="status"></div>
-<script>
-/* ═════════ Traductions (textes d'origine conservés) ═════════ */
-const T={
-fr:{sub:"Classement des altcoins du top 100 par un modèle statistique, sur un horizon de 20 jours.",disc:"Outil d'étude, pas un conseil en investissement. Les performances passées ne garantissent pas les résultats futurs.",data:"Scores du",px:"Prix de",dom:"Dominance BTC",top:"Top 5 du moment",topn:"Parmi les coins assez liquides (volume moyen d'au moins 2 M$ par jour).",all:"Classement complet",how:"Le score va de 0 à 100 : c'est le rang relatif du coin selon le modèle (100 = le mieux placé de l'univers).",q:"Rechercher un coin",liq:"Liquides seulement",coin:"Coin",score:"Score",price:"Prix",d1:"24 h",d7:"7 j",d30:"30 j",vol:"Volume 30 j",low:"liquidité faible",old:"Données anciennes : la mise à jour automatique semble arrêtée.",err:"Impossible de charger les données.",none:"Aucun coin ne correspond.",foot:"Données : CoinGecko, Binance, Gate.io, OKX, KuCoin, MEXC. Mise à jour automatique."},
-es:{sub:"Clasificación de las altcoins del top 100 con un modelo estadístico, a un horizonte de 20 días.",disc:"Herramienta de estudio, no es asesoramiento de inversión. El rendimiento pasado no garantiza resultados futuros.",data:"Puntuaciones del",px:"Precios de",dom:"Dominancia BTC",top:"Top 5 del momento",topn:"Entre las monedas con liquidez suficiente (volumen medio de al menos 2 M$ al día).",all:"Clasificación completa",how:"La puntuación va de 0 a 100: es la posición relativa de la moneda según el modelo (100 = la mejor del universo).",q:"Buscar una moneda",liq:"Solo líquidas",coin:"Moneda",score:"Puntos",price:"Precio",d1:"24 h",d7:"7 d",d30:"30 d",vol:"Volumen 30 d",low:"liquidez baja",old:"Datos antiguos: la actualización automática parece detenida.",err:"No se pueden cargar los datos.",none:"Ninguna moneda coincide.",foot:"Datos: CoinGecko, Binance, Gate.io, OKX, KuCoin, MEXC. Actualización automática."},
-en:{sub:"Top 100 altcoins ranked by a statistical model, on a 20-day horizon.",disc:"Research tool, not investment advice. Past performance does not guarantee future results.",data:"Scores as of",px:"Prices at",dom:"BTC dominance",top:"Top 5 right now",topn:"Among coins liquid enough to trade (average volume of at least $2M per day).",all:"Full ranking",how:"The score runs from 0 to 100: it is the coin's relative rank according to the model (100 = best placed in the universe).",q:"Search a coin",liq:"Liquid only",coin:"Coin",score:"Score",price:"Price",d1:"24 h",d7:"7 d",d30:"30 d",vol:"30 d volume",low:"low liquidity",old:"Stale data: the automatic update seems to have stopped.",err:"Could not load the data.",none:"No coin matches.",foot:"Data: CoinGecko, Binance, Gate.io, OKX, KuCoin, MEXC. Updated automatically."}
-};
-const U={
-fr:{fg:"Fear & Greed",fg_n:"0 = peur extrême, 100 = euphorie.",f1:"Peur extrême",f2:"Peur",f3:"Neutre",f4:"Avidité",f5:"Euphorie",alt:"Alt Season",alt_n:"Part des coins qui battent BTC sur 90 j. 75 % ou plus : saison des alts. 25 % ou moins : saison BTC.",a1:"Saison des alts",a2:"Saison BTC",a3:"Intermédiaire",tu:"Haussière",tn:"Neutre",td:"Baissière",i7:"Variation 7 j",i30:"Variation 30 j",i90:"Variation 90 j",ih90:"Écart au plus haut 90 j",ih365:"Écart au plus haut 1 an",iath:"Écart à l'ATH (depuis 2021)",ivol:"Volume vs moy. 90 j",why:"Pourquoi ce score",why_n:"Effet de chaque famille d'indicateurs sur la probabilité (points de %, positif = favorable).",g_trend:"Tendance",g_risk:"Volatilité",g_highs:"Distance aux plus hauts",g_vol:"Volume et liquidité",g_rsi:"RSI",g_mkt:"Marché global",g_btc:"Lien avec BTC",px_:"Prix",cl:"Fermer",eb:"ETH / BTC",eb_n:"Force d'Ethereum face à BTC. Quand le ratio monte, les altcoins ont tendance à suivre.",vb:"Volatilité BTC",vb_n:"Agitation annualisée de BTC sur 30 jours. Faible = marché calme.",v1:"Calme",v2:"Modérée",v3:"Agitée",more:"Voir tout",less:"Réduire"},
-es:{fg:"Fear & Greed",fg_n:"0 = miedo extremo, 100 = euforia.",f1:"Miedo extremo",f2:"Miedo",f3:"Neutral",f4:"Codicia",f5:"Euforia",alt:"Alt Season",alt_n:"Parte de las monedas que superan a BTC en 90 d. 75 % o más: temporada alt. 25 % o menos: temporada BTC.",a1:"Temporada alt",a2:"Temporada BTC",a3:"Intermedio",tu:"Alcista",tn:"Neutral",td:"Bajista",i7:"Variación 7 d",i30:"Variación 30 d",i90:"Variación 90 d",ih90:"Distancia al máx. de 90 d",ih365:"Distancia al máx. de 1 año",iath:"Distancia al ATH (desde 2021)",ivol:"Volumen vs media 90 d",why:"Por qué esta puntuación",why_n:"Efecto de cada familia de indicadores en la probabilidad (puntos de %, positivo = favorable).",g_trend:"Tendencia",g_risk:"Volatilidad",g_highs:"Distancia a máximos",g_vol:"Volumen y liquidez",g_rsi:"RSI",g_mkt:"Mercado global",g_btc:"Relación con BTC",px_:"Precio",cl:"Cerrar",eb:"ETH / BTC",eb_n:"Fuerza de Ethereum frente a BTC. Cuando el ratio sube, las altcoins suelen seguir.",vb:"Volatilidad BTC",vb_n:"Agitación anualizada de BTC en 30 días. Baja = mercado tranquilo.",v1:"Calma",v2:"Moderada",v3:"Agitada",more:"Ver todo",less:"Reducir"},
-en:{fg:"Fear & Greed",fg_n:"0 = extreme fear, 100 = euphoria.",f1:"Extreme fear",f2:"Fear",f3:"Neutral",f4:"Greed",f5:"Euphoria",alt:"Alt Season",alt_n:"Share of coins beating BTC over 90 d. 75% or more: alt season. 25% or less: BTC season.",a1:"Alt season",a2:"BTC season",a3:"In between",tu:"Bullish",tn:"Neutral",td:"Bearish",i7:"7 d change",i30:"30 d change",i90:"90 d change",ih90:"From 90 d high",ih365:"From 1 y high",iath:"From ATH (since 2021)",ivol:"Volume vs 90 d avg",why:"Why this score",why_n:"Effect of each indicator family on the probability (% points, positive = favourable).",g_trend:"Trend",g_risk:"Volatility",g_highs:"Distance from highs",g_vol:"Volume and liquidity",g_rsi:"RSI",g_mkt:"Overall market",g_btc:"Link with BTC",px_:"Price",cl:"Close",eb:"ETH / BTC",eb_n:"Ethereum's strength against BTC. When the ratio rises, altcoins tend to follow.",vb:"BTC volatility",vb_n:"Annualised BTC volatility over 30 days. Low = calm market.",v1:"Calm",v2:"Moderate",v3:"Turbulent",more:"See all",less:"Collapse"}};
-/* Nouveaux textes de l'interface « app » */
-const N={
-fr:{tH:"Accueil",tR:"Classement",tF:"Favoris",tS:"Simulateur",mood:"Humeur du marché",heat:"Carte du marché",heatn:"Variation de chaque coin. Touche une tuile pour le détail.",movers:"Plus fortes variations 24 h",fav0:"Aucun favori pour l'instant. Touche l'étoile d'un coin pour le suivre ici.",rf:"Actualiser",ptr:"Relâche pour actualiser",ptr0:"Tire pour actualiser",done:"Données actualisées",off:"Hors ligne : dernières données enregistrées",inst:"Installer l'app",ios:"Pour l'installer : touche Partager, puis « Sur l'écran d'accueil ».",ma:"Moyennes",th:"Thème",flw:"Suivre",unf:"Ne plus suivre",today:"aujourd'hui",rsi:"RSI (14 j)",ov:"survente",ob:"surachat",mx:"Tout",ago:"J-"},
-es:{tH:"Inicio",tR:"Ranking",tF:"Favoritos",tS:"Simulador",mood:"Ánimo del mercado",heat:"Mapa del mercado",heatn:"Variación de cada moneda. Toca un cuadro para ver el detalle.",movers:"Mayores variaciones 24 h",fav0:"Aún no hay favoritos. Toca la estrella de una moneda para seguirla aquí.",rf:"Actualizar",ptr:"Suelta para actualizar",ptr0:"Tira para actualizar",done:"Datos actualizados",off:"Sin conexión: últimos datos guardados",inst:"Instalar la app",ios:"Para instalarla: toca Compartir y luego «Añadir a pantalla de inicio».",ma:"Medias",th:"Tema",flw:"Seguir",unf:"Dejar de seguir",today:"hoy",rsi:"RSI (14 d)",ov:"sobreventa",ob:"sobrecompra",mx:"Todo",ago:"D-"},
-en:{tH:"Home",tR:"Ranking",tF:"Watchlist",tS:"Simulator",mood:"Market mood",heat:"Market map",heatn:"Each coin's change. Tap a tile for details.",movers:"Biggest 24 h moves",fav0:"No favourites yet. Tap a coin's star to follow it here.",rf:"Refresh",ptr:"Release to refresh",ptr0:"Pull to refresh",done:"Data refreshed",off:"Offline: showing last saved data",inst:"Install app",ios:"To install: tap Share, then “Add to Home Screen”.",ma:"Averages",th:"Theme",flw:"Follow",unf:"Unfollow",today:"today",rsi:"RSI (14 d)",ov:"oversold",ob:"overbought",mx:"All",ago:"D-"}};
-for(const l in T)Object.assign(T[l],U[l],N[l]);
+for k, s in marche.items():
+    F[k] = bc(s)
 
-/* ═════════ Utilitaires ═════════ */
-const $=s=>document.querySelector(s);
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let L=store.get('lang',(navigator.language||'fr').slice(0,2));if(!T[L])L='fr';
-const t=k=>T[L][k]??k;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const nf=(n,d)=>n==null||isNaN(n)?'–':Number(n).toLocaleString(L,{minimumFractionDigits:d,maximumFractionDigits:d});
-const usd=p=>p==null?'–':'$'+(p>=100?nf(p,0):p>=1?nf(p,2):nf(p,4));
-const pc=v=>v==null?'<span class="mu">–</span>':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${nf(v,1)} %</span>`;
-const col=s=>`hsl(${Math.round(s*1.25)} 68% 52%)`;           // 0 = rouge … 100 = vert
-const IC={
- home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
- rank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
- star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>',
- calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
- sync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
- sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
- dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>',
- srch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'
-};
+# rangs entre coins le meme jour
+for k in ("ret7", "ret30", "ret90", "vol_rel", "dd90", "vol30"):
+    F[f"rk_{k}"] = F[k].rank(axis=1, pct=True)
 
-/* ═════════ État & données ═════════ */
-const S={tab:'home',q:'',liq:true,sort:'score',more:false,hp:'d7',rg:90,ma:{20:true,50:true,100:false},sc:null,live:null,px:{},mk:null,det:null,sel:null,busy:false,
-  fav:new Set(JSON.parse(store.get('fav','[]')||'[]'))};
-const lv=c=>{const x=S.px[c.symbole];return x&&c.prix&&x.prix/c.prix>.5&&x.prix/c.prix<2?x:null};
-const price=c=>(lv(c)||c).prix;
-const RAW='https://raw.githubusercontent.com/NalistPro/Altracker/main/';
-async function j(u){
-  for(const x of u.startsWith('http')?[u]:[u,RAW+u]){
-    try{const r=await fetch(x,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}
-  }
-  throw new Error(u);
-}
-async function load(manual){
-  S.busy=true;spin();
-  try{S.sc=await j('data/model/latest_scores.json')}
-  catch(e){S.busy=false;spin();if(!S.sc){$('#app').innerHTML=`<p class="err" style="margin-top:30px">${t('err')}</p>`;return}toast(t('err'));return}
-  try{S.live=await j('https://raw.githubusercontent.com/NalistPro/Altracker/live/live.json');S.px={};S.live.coins.forEach(c=>S.px[c.symbole]=c)}catch(e){S.live=null}
-  try{S.mk=await j('data/model/market.json')}catch(e){}
-  try{S.det=await j('data/model/detail.json')}catch(e){}
-  S.busy=false;spin();
-  if($('#view'))view();else shell();
-  if(manual)toast(t('done'));
-}
-const spin=()=>{const b=$('#rf');if(b)b.classList.toggle('spin',S.busy)};
-function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+age = close.notna().cumsum()
+FEATS = list(F)
 
-/* ═════════ Briques graphiques ═════════ */
-const pth=(v,w,h,lo,hi)=>v.map((y,i)=>(i?'L':'M')+(i/(v.length-1||1)*w).toFixed(1)+' '+(h-(y-lo)/((hi-lo)||1)*h).toFixed(1)).join('');
-function ring(s,z=44,w=4){
-  const r=(z-w)/2,C=2*Math.PI*r,h=z/2;
-  return `<svg class="ring" width="${z}" height="${z}" viewBox="0 0 ${z} ${z}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="var(--bd)" stroke-width="${w}"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="${col(s)}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C*s/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="rt" style="font-size:${(z*.34).toFixed(1)}px">${s}</text></svg>`;
-}
-function mini(v,w=70,h=26,cls=''){
-  if(!v||v.length<2)return '';
-  const lo=Math.min(...v),hi=Math.max(...v),up=v[v.length-1]>=v[0],c=up?'var(--up)':'var(--dn)';
-  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" aria-hidden="true"><path transform="translate(0 2)" d="${pth(v,w,h-4,lo,hi)}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function spark(s,lo,hi,g){
-  const v=s.map(x=>x[1]),Y=y=>(34-(y-lo)/((hi-lo)||1)*34).toFixed(1);
-  return `<svg class="sp" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">${(g||[]).map(y=>`<line x1="0" x2="300" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--bd)" stroke-dasharray="3 3"/>`).join('')}<path d="${pth(v,300,34,lo,hi)}" fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function gauge(v){
-  const cx=100,cy=100,r=80,P=a=>[cx+r*Math.cos(a),cy-r*Math.sin(a)];
-  const seg=[[0,25,'#ef4444'],[25,45,'#f97316'],[45,55,'#eab308'],[55,75,'#84cc16'],[75,100,'#22c55e']];
-  const arc=(a,b)=>{const p=P(Math.PI*(1-a/100)),q=P(Math.PI*(1-b/100));return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}A${r} ${r} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`};
-  const n=P(Math.PI*(1-Math.max(0,Math.min(100,v))/100));
-  return `<svg viewBox="0 0 200 112" class="gauge" aria-hidden="true">${seg.map(s=>`<path d="${arc(s[0]+.7,s[1]-.7)}" stroke="${s[2]}" stroke-width="14" fill="none"/>`).join('')}<circle cx="${n[0].toFixed(1)}" cy="${n[1].toFixed(1)}" r="9" fill="var(--s1)" stroke="var(--tx)" stroke-width="3"/><text x="100" y="92" text-anchor="middle" class="gv">${v}</text></svg>`;
-}
-const sma=(v,n)=>v.map((_,i)=>i<n-1?null:v.slice(i-n+1,i+1).reduce((a,b)=>a+b,0)/n);
-const topList=()=>S.sc.top5.map(s=>S.sc.classement.find(c=>c.symbole===s)).filter(Boolean);
-const last30=sym=>{const d=S.det&&S.det.coins[sym];return d?d.c.slice(-30):null};
-const val=(c,k)=>k==='score'?c.score:k==='d1'?(lv(c)?lv(c).var_24h:null):k==='d7'?c['ret7_%']:k==='d30'?c['ret30_%']:c['volume_30j_Musd'];
+mi = pd.MultiIndex.from_product([idx, coins], names=["date", "coin"])
+panel = pd.DataFrame({k: v.reindex(index=idx, columns=coins).to_numpy().ravel() for k, v in F.items()}, index=mi)
+panel["age"] = age.to_numpy().ravel()
 
-/* ═════════ Structure de l'app ═════════ */
-let dip=null;
-const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent),isSA=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-function shell(){
-  document.documentElement.lang=L;
-  $('#app').innerHTML=`
-  <header class="top"><div class="logo"><img src="icon.svg" alt="" width="28" height="28">Altracker</div>
-    <button class="ib" id="inst" data-inst hidden aria-label="${t('inst')}" title="${t('inst')}">${IC.dl}</button>
-    <div class="seg">${['fr','es','en'].map(l=>`<button data-l="${l}" aria-pressed="${l===L}">${l.toUpperCase()}</button>`).join('')}</div>
-    <button class="ib" data-th aria-label="${t('th')}" title="${t('th')}">${IC.sun}</button>
-    <button class="ib" id="rf" data-rf aria-label="${t('rf')}" title="${t('rf')}">${IC.sync}</button>
-  </header>
-  <div id="view"></div>
-  <footer><p>${t('foot')}</p><p>${t('disc')}</p></footer>
-  <nav><div class="in">
-    <button data-tab="home">${IC.home}${t('tH')}</button>
-    <button data-tab="rank">${IC.rank}${t('tR')}</button>
-    <button data-tab="fav">${IC.star}${t('tF')}</button>
-    <a href="simulateur.html">${IC.calc}${t('tS')}</a>
-  </div></nav>
-  <dialog id="dg" aria-label="Détail"></dialog>`;
-  if(dip)$('#inst').hidden=false;
-  view();spin();
-}
-function view(){
-  document.querySelectorAll('nav [data-tab]').forEach(b=>{if(b.dataset.tab===S.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  if(S.tab==='home')home();else rank(S.tab==='fav');
-  spin();
+# ------------------------------------------------------------------
+# 3. Etiquettes (futur : utilisees uniquement pour entrainer / evaluer)
+# ------------------------------------------------------------------
+fwd = np.log(close.shift(-H) / close)
+n_valides = fwd.notna().sum(axis=1)
+rang_fwd = fwd.rank(axis=1, pct=True).where(n_valides >= 20, np.nan)
+panel["fwd"] = fwd.to_numpy().ravel()
+panel["fwds"] = np.expm1(panel["fwd"])
+panel["y"] = (rang_fwd >= TOP_Q).where(rang_fwd.notna()).to_numpy().ravel()
+btc_fwd = np.expm1(np.log(btc_c.shift(-H) / btc_c))
+
+base = panel[panel["age"] >= MIN_AGE]
+labeled = base.dropna(subset=["y", "fwd"]).copy()
+labeled["y"] = labeled["y"].astype(float).astype(int)
+print(f"Lignes etiquetees : {len(labeled):,} | indicateurs : {len(FEATS)} | part de 'y=1' : {labeled['y'].mean():.1%}")
+
+# ------------------------------------------------------------------
+# 4. Backtest walk-forward
+# ------------------------------------------------------------------
+dates_l = labeled.index.get_level_values(0)
+derniere_date_etiq = dates_l.max()
+starts = pd.date_range(TEST_START, derniere_date_etiq, freq=f"{TEST_STEP}D")
+oos, dernier_modele, nb_folds = [], None, 0
+for ts in starts:
+    te = ts + pd.Timedelta(days=TEST_STEP - 1)
+    train = labeled[dates_l <= ts - pd.Timedelta(days=GAP)]
+    test = labeled[(dates_l >= ts) & (dates_l <= te)]
+    if len(train) < 5000 or test.empty:
+        continue
+    m = HistGradientBoostingClassifier(**PARAMS).fit(train[FEATS], train["y"])
+    t = test.copy()
+    t["score"] = m.predict_proba(test[FEATS])[:, 1]
+    oos.append(t)
+    dernier_modele, nb_folds = m, nb_folds + 1
+oos = pd.concat(oos)
+print(f"Backtest : {nb_folds} periodes, {len(oos):,} predictions hors-echantillon "
+      f"({oos.index.get_level_values(0).min().date()} -> {oos.index.get_level_values(0).max().date()})")
+
+
+def ic_par_date(df, a, b):
+    ra = df.groupby(level=0)[a].rank()
+    rb = df.groupby(level=0)[b].rank()
+    return pd.DataFrame({"a": ra, "b": rb}).groupby(level=0).apply(lambda x: x["a"].corr(x["b"]))
+
+
+def top_n(df, col, n=N_PICK):
+    d_ = df[[col, "fwds"]].copy()
+    d_["rk"] = d_.groupby(level=0)[col].rank(ascending=False, method="first")
+    return d_[d_["rk"] <= n].groupby(level=0)["fwds"].mean()
+
+
+dts = oos.index.get_level_values(0).unique().sort_values()
+strat = {
+    "modele_top5": top_n(oos, "score") - COST,
+    "modele_top5_liquide": top_n(oos[oos["liq30"] >= np.log(MIN_VOL_USD)], "score") - COST,
+    "momentum30_top5": top_n(oos, "ret30") - COST,
+    "momentum90_top5": top_n(oos, "ret90") - COST,
+    "univers_equipondere": oos.groupby(level=0)["fwds"].mean() - COST,
+    "btc": btc_fwd.reindex(dts) - COST,
 }
 
-/* ——— Accueil ——— */
-function metaStrip(){
-  const sc=S.sc,age=(Date.now()-new Date(sc.date_donnees+'T00:00:00Z'))/864e5,lv_=S.live;
-  const ds=new Date(sc.date_donnees+'T00:00:00Z').toLocaleDateString(L,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  const tm=lv_?new Date(lv_.mis_a_jour_utc).toLocaleTimeString(L,{hour:'2-digit',minute:'2-digit'}):null;
-  return `<div class="chips"><span class="chip"><i></i>${t('data')} ${ds}</span>`
-   +(tm?`<span class="chip">${t('px')} ${tm}</span>`:'')
-   +(lv_&&lv_.dominance_btc?`<span class="chip">${t('dom')} ${nf(lv_.dominance_btc,1)} %</span>`:'')
-   +(age>3?`<span class="chip w"><i></i>${t('old')}</span>`:'')
-   +(navigator.onLine===false?`<span class="chip w"><i></i>${t('off')}</span>`:'')+`</div>`;
-}
-function moodSection(){
-  const m=S.mk;if(!m)return '';
-  const f=m.fng.valeur,a=m.alt.valeur,e=m.ethbtc,v=m.volbtc,r=x=>x.serie.map(y=>y[1]);
-  const fl=t(f<25?'f1':f<45?'f2':f<56?'f3':f<75?'f4':'f5');
-  return `<section><h2>${t('mood')}</h2><div class="grid2">
-   <div class="card wide"><div class="ct">${t('fg')}</div>${gauge(f)}<div class="glab">${fl}</div>${spark(m.fng.serie,0,100,[25,75])}<p>${t('fg_n')}</p></div>
-   <div class="card wide"><div class="ct">${t('alt')}</div><div class="cb">${a} %<small class="mu">${t(a>=75?'a1':a<=25?'a2':'a3')}</small></div>
-     <div class="trk"><u style="left:25%"></u><u style="left:75%"></u><b style="left:${Math.max(2,Math.min(98,a))}%"></b></div>${spark(m.alt.serie,0,100,[25,75])}<p>${t('alt_n')}</p></div>
-   ${e?`<div class="card"><div class="ct">${t('eb')}</div><div class="cb">${nf(e.valeur,4)}</div><div class="s">${pc(e.var30)} ${t('d30')}</div>${spark(e.serie,Math.min(...r(e)),Math.max(...r(e)),[])}<p>${t('eb_n')}</p></div>`:''}
-   ${v?`<div class="card"><div class="ct">${t('vb')}</div><div class="cb">${nf(v.valeur,0)} %</div><div class="s mu">${t(v.valeur<35?'v1':v.valeur<60?'v2':'v3')}</div>${spark(v.serie,0,Math.max(100,...r(v)),[])}<p>${t('vb_n')}</p></div>`:''}
-  </div></section>`;
-}
-const topCard=c=>`<button class="tc" data-s="${esc(c.symbole)}"><span class="rk">#${c.rang}</span>${ring(c.score,56,5)}<b class="sy">${esc(c.symbole)}</b><div class="nm">${esc(c.nom)}</div><div class="pr">${usd(price(c))}</div><div class="s">${pc(c['ret7_%'])} <span class="mu">${t('d7')}</span></div>${mini(last30(c.symbole),126,30)}</button>`;
-function movers(){
-  if(!S.live)return '';
-  const a=S.sc.classement.map(c=>({c,v:val(c,'d1')})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v);
-  if(a.length<6)return '';
-  const li=x=>`<li data-s="${esc(x.c.symbole)}"><b>${esc(x.c.symbole)}</b>${pc(x.v)}</li>`;
-  return `<section><h2>${t('movers')}</h2><div class="mv"><ul>${a.slice(0,4).map(li).join('')}</ul><ul>${a.slice(-4).reverse().map(li).join('')}</ul></div></section>`;
-}
-const heatCol=(v,k)=>{if(v==null)return 'var(--s2)';const m=k==='d1'?8:k==='d7'?20:40,a=Math.min(Math.abs(v)/m,1);return `color-mix(in srgb,var(${v>=0?'--up':'--dn'}) ${Math.round(12+a*70)}%,var(--s1))`};
-function heatSection(){
-  const k=S.hp,rows=S.sc.classement;
-  const pill=(id,l)=>`<button class="pill" data-hp="${id}" aria-pressed="${k===id}">${l}</button>`;
-  return `<section><div class="sh"><h2>${t('heat')}</h2><div class="pills">${S.live?pill('d1',t('d1')):''}${pill('d7',t('d7'))}${pill('d30',t('d30'))}</div></div><p class="mu s" style="margin:4px 0 0">${t('heatn')}</p>
-   <div class="heat">${rows.map(c=>{const v=val(c,k);return `<button class="tile ${c.liquide?'':'dim'}" data-s="${esc(c.symbole)}" style="background:${heatCol(v,k)}"><b>${esc(c.symbole)}</b><small>${v==null?'–':(v>=0?'+':'')+nf(v,1)+'%'}</small></button>`}).join('')}</div></section>`;
-}
-function iosHint(){
-  if(!isIOS||isSA||store.get('iosHint','')==='1')return '';
-  return `<div class="ios">${IC.dl.replace('<svg','<svg width="22" height="22"')}<span>${t('ios')}</span><button data-hide aria-label="${t('cl')}">×</button></div>`;
-}
 
-/* ——— Classement / Favoris ——— */
-const star=(s)=>`<button class="st" data-f="${esc(s)}" aria-pressed="${S.fav.has(s)}" aria-label="${S.fav.has(s)?t('unf'):t('flw')} ${esc(s)}">${IC.star}</button>`;
-function rank(favOnly){
-  $('#view').innerHTML=`<section style="margin-top:14px"><h2>${favOnly?t('tF'):t('all')}</h2>${favOnly?'':`<p class="mu s" style="margin:4px 0 0">${t('how')}</p>`}
-   <div class="tools">${favOnly?'':`<label class="search">${IC.srch}<input type="search" id="q" placeholder="${t('q')}" value="${esc(S.q)}" aria-label="${t('q')}" enterkeyhint="search"></label>`}
-   <div class="srt">${[['score',t('score')],['d1',t('d1')],['d7',t('d7')],['d30',t('d30')],['vol',t('vol')]].filter(x=>x[0]!=='d1'||S.live).map(x=>`<button class="pill" data-sort="${x[0]}" aria-pressed="${S.sort===x[0]}">${x[1]}</button>`).join('')}
-   <label class="sw"><input type="checkbox" id="lq" ${S.liq?'checked':''}> ${t('liq')}</label></div></div>
-   <ul class="rl" id="rl"></ul><p class="more"><button id="mr" data-more></button></p></section>`;
-  const q=$('#q');if(q)q.oninput=e=>{S.q=e.target.value;rankList(favOnly)};
-  $('#lq').onchange=e=>{S.liq=e.target.checked;rankList(favOnly)};
-  rankList(favOnly);
+def resume(s):
+    s = s.dropna()
+    mult = [float((1 + s.iloc[o::H]).prod()) for o in range(H)]
+    return {"rendement_moyen_20j_%": round(float(s.mean()) * 100, 2),
+            "rendement_median_20j_%": round(float(s.median()) * 100, 2),
+            "periodes_positives_%": round(float((s > 0).mean()) * 100, 1),
+            "multiple_cumule_median": round(float(np.median(mult)), 2),
+            "multiple_cumule_min_max": [round(min(mult), 2), round(max(mult), 2)]}
+
+
+resultats = {k: resume(v) for k, v in strat.items()}
+bat_univers = round(float((strat["modele_top5_liquide"] > strat["univers_equipondere"]).mean()) * 100, 1)
+par_an = {}
+for an in sorted(set(dts.year)):
+    msk = dts.year == an
+    par_an[int(an)] = {k: round(float(v.reindex(dts)[msk].mean()) * 100, 2) for k, v in strat.items()
+                       if k in ("modele_top5", "modele_top5_liquide", "momentum30_top5", "univers_equipondere", "btc")}
+ic = ic_par_date(oos, "score", "fwd")
+ic_na = ic.iloc[::H]  # echantillon sans chevauchement pour le test statistique
+auc = float(roc_auc_score(oos["y"], oos["score"]))
+t_stat = float(ic_na.mean() / (ic_na.std() / np.sqrt(len(ic_na))))
+ic_mom = ic_par_date(oos, "ret30", "fwd")
+print(f"AUC {auc:.3f} | IC moyen {ic.mean():.3f} (t={t_stat:.1f}) | IC momentum30 {ic_mom.mean():.3f}")
+
+# importance des indicateurs (derniere periode, 6 derniers mois hors-echantillon)
+recent = oos[oos.index.get_level_values(0) >= oos.index.get_level_values(0).max() - pd.Timedelta(days=180)]
+recent = recent.sample(min(len(recent), 6000), random_state=0)
+pi = permutation_importance(dernier_modele, recent[FEATS], recent["y"], scoring="roc_auc",
+                            n_repeats=3, random_state=0, n_jobs=1)
+importance = sorted(zip(FEATS, pi.importances_mean), key=lambda x: -x[1])[:12]
+
+rapport = {
+    "date_utc": datetime.now(timezone.utc).isoformat(),
+    "parametres": {"horizon_jours": H, "etiquette": "top 30% de l'univers sur 20 j", "modele": PARAMS,
+                   "cout_par_cycle_%": COST * 100, "coins": len(coins), "indicateurs": len(FEATS),
+                   "periodes_test": nb_folds,
+                   "test_du": str(dts.min().date()), "test_au": str(dts.max().date())},
+    "qualite_prediction": {"auc": round(auc, 3), "ic_rang_moyen": round(float(ic.mean()), 3),
+                           "ic_t_stat_sans_chevauchement": round(t_stat, 1),
+                           "ic_rang_momentum30_reference": round(float(ic_mom.mean()), 3)},
+    "strategies_top5": resultats,
+    "modele_liquide_bat_l_univers_%_des_periodes": bat_univers,
+    "rendement_moyen_20j_par_annee_%": par_an,
+    "indicateurs_les_plus_utiles": [{"nom": k, "importance": round(float(v), 4)} for k, v in importance],
+    "avertissements": [
+        "Biais du survivant : l'univers est le top 100 d'aujourd'hui ; les coins disparus ou tombes sont absents, ce qui gonfle les resultats passes.",
+        "Les periodes de 20 jours se chevauchent : les moyennes sont fiables, les ecarts-types et les multiples cumules sont indicatifs.",
+        "Un bon backtest ne garantit pas les performances futures ; seul le test reel en conditions normales le confirmera.",
+    ],
 }
-function rankList(favOnly){
-  const q=favOnly?'':S.q.trim().toLowerCase(),k=S.sort;
-  let rows=S.sc.classement.filter(c=>(favOnly?S.fav.has(c.symbole):true)&&(!S.liq||c.liquide||favOnly)&&(!q||c.symbole.toLowerCase().includes(q)||c.nom.toLowerCase().includes(q)));
-  if(k!=='score')rows=rows.slice().sort((a,b)=>(val(b,k)??-1e18)-(val(a,k)??-1e18));
-  const lim=S.more||q||favOnly?rows.length:20,mr=$('#mr');
-  mr.hidden=!!q||favOnly||rows.length<=20;mr.textContent=S.more?t('less'):`${t('more')} (${rows.length-20})`;
-  const pk=['d1','d7','d30'].includes(k)?k:'d7';
-  $('#rl').innerHTML=rows.length?rows.slice(0,lim).map(c=>`<li class="row" data-s="${esc(c.symbole)}"><span class="rk">${c.rang}</span>${ring(c.score,40,4)}
-   <div class="who"><b>${esc(c.symbole)}${c.liquide?'':`<span class="low">${t('low')}</span>`}</b><span>${esc(c.nom)}</span></div>
-   <div class="sp2">${mini(last30(c.symbole),70,26)}</div>
-   <div class="pr"><b>${usd(price(c))}</b><small>${pc(val(c,pk))} <span class="mu">${t(pk)}</span></small></div>${star(c.symbole)}</li>`).join('')
-   :`<li class="empty">${favOnly?t('fav0'):t('none')}</li>`;
+with open(os.path.join(OUT, "backtest_report.json"), "w", encoding="utf-8") as f:
+    json.dump(rapport, f, ensure_ascii=False, indent=1)
+
+# ------------------------------------------------------------------
+# 5. Scores actuels (modele entraine sur tout le passe etiquete)
+# ------------------------------------------------------------------
+final = HistGradientBoostingClassifier(**PARAMS).fit(labeled[FEATS], labeled["y"])
+jour = idx[-1]
+actuel = base[base.index.get_level_values(0) == jour].copy()
+a_un_prix = close.loc[jour].notna()
+actuel = actuel[[bool(a_un_prix[c]) for c in actuel.index.get_level_values(1)]]
+ignores = [c for c in coins if not a_un_prix[c]]
+if ignores:
+    print(f"Coins ignores (pas de prix au {jour.date()}) : {ignores}")
+actuel["proba"] = final.predict_proba(actuel[FEATS])[:, 1]
+actuel = actuel.droplevel(0).sort_values("proba", ascending=False)
+actuel["score"] = (actuel["proba"].rank(pct=True) * 100).round(0)
+actuel["rang"] = np.arange(1, len(actuel) + 1)
+liste = []
+for sym, r in actuel.iterrows():
+    liste.append({"rang": int(r["rang"]), "symbole": sym, "nom": noms[sym], "score": int(r["score"]),
+                  "proba_top30": round(float(r["proba"]), 3), "prix": float(close.loc[jour, sym]),
+                  "ret7_%": round(float(np.expm1(r["ret7"])) * 100, 1),
+                  "ret30_%": round(float(np.expm1(r["ret30"])) * 100, 1),
+                  "dist_plus_haut_90j_%": round(float(r["dd90"]) * 100, 1),
+                  "volume_30j_Musd": round(float(np.exp(r["liq30"])) / 1e6, 2),
+                  "liquide": bool(np.exp(r["liq30"]) >= MIN_VOL_USD)})
+with open(os.path.join(OUT, "latest_scores.json"), "w", encoding="utf-8") as f:
+    json.dump({"date_donnees": str(jour.date()), "horizon_jours": H,
+               "top5": [e["symbole"] for e in liste if e["liquide"]][:N_PICK],
+               "classement": liste}, f,
+              ensure_ascii=False, indent=1)
+
+# ---- contexte de marche + fiches detaillees (lus par le site)
+def pts(x, n, d=2):
+    x = x.dropna().iloc[-n:]
+    return [[i.strftime("%Y-%m-%d"), round(float(v), d)] for i, v in x.items()]
+
+
+r90 = F["ret90"].sub(np.log(btc_c / btc_c.shift(90)), axis=0)
+alt = ((r90 > 0).where(F["ret90"].notna()).mean(axis=1) * 100).where(F["ret90"].notna().sum(axis=1) >= 20)
+dd_btc = (btc_c / btc_c.cummax() - 1) * 100
+H0 = pd.Timestamp("2024-04-20")  # dernier halving
+cyc = btc_c[btc_c.index >= H0] / btc_c[H0] * 100
+ath_i = btc_c.idxmax()
+market = {
+    "date": str(jour.date()),
+    "fng": {"valeur": int(fng_s.iloc[-1]), "serie": pts(fng_s, 120, 0)},
+    "alt": {"valeur": int(round(alt.dropna().iloc[-1])), "serie": pts(alt, 365, 0)},
+    "btc_ath": {"valeur": round(float(dd_btc.iloc[-1]), 1), "ath_prix": int(btc_c.max()), "ath_date": str(ath_i.date()),
+                "serie": pts(dd_btc, 365, 1)},
+    "breadth": {"valeur": int(round(marche["breadth30"].iloc[-1] * 100)), "serie": pts(marche["breadth30"] * 100, 365, 0)},
+    "halving": {"derniere": "2024-04-20", "prochaine": "2028-04-18", "jour": int((jour - H0).days),
+                "ath_jour": int((ath_i - H0).days),
+                "courbe": [[int((i - H0).days), round(float(v), 1)] for i, v in cyc.iloc[::7].items()],
+                "pics": [368, 526, 548], "creux": [777, 889, 925]},
 }
+ethbtc = eth_c / btc_c
+market["ethbtc"] = {"valeur": round(float(ethbtc.iloc[-1]), 5), "var30": round(float(ethbtc.iloc[-1] / ethbtc.iloc[-31] - 1) * 100, 1),
+                    "serie": pts(ethbtc, 365, 5)}
+volb = blr.rolling(30).std() * np.sqrt(365) * 100
+market["volbtc"] = {"valeur": round(float(volb.iloc[-1])), "serie": pts(volb, 365, 0)}
+json.dump(market, open(os.path.join(OUT, "market.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
-/* ——— Fiche détail ——— */
-function fiche(sym){
-  const c=S.sc.classement.find(x=>x.symbole===sym);if(!c)return;
-  S.sel=sym;
-  const d=S.det&&S.det.coins[sym],dg=$('#dg');
-  let trend='',rsi='',stats='',ev='';
-  if(d){
-    const v=d.c,Lc=v[v.length-1],[a20,a50,a100]=[20,50,100].map(n=>{const s=sma(v,n);return s[s.length-1]});
-    const tr=Lc>a20&&Lc>a50&&a20>a50?['up',t('tu')]:Lc<a20&&Lc<a50&&Lc<a100?['dn',t('td')]:['mu',t('tn')];
-    trend=`<span class="tag ${tr[0]}">${tr[1]}</span>`;
-    const i=d.i,E=x=>x==null?null:Math.expm1(x)*100,Q=x=>x==null?null:x*100;
-    const rows=[['i7',E(i.ret7)],['i30',E(i.ret30)],['i90',E(i.ret90)],['ih90',Q(i.dd90)],['ih365',Q(i.dd365)],['iath',Q(i.dd_ath)],['ivol',E(i.vol_rel)]];
-    stats=`<div class="stats">${rows.map(r=>`<div class="stat"><span>${t(r[0])}</span><b>${pc(r[1])}</b></div>`).join('')}</div>`;
-    if(i.rsi14!=null)rsi=`<div class="rsi"><div class="ct">${t('rsi')} · <b style="color:var(--tx)">${nf(i.rsi14,0)}</b></div><div class="trk"><b style="left:${Math.max(2,Math.min(98,i.rsi14))}%"></b></div><div class="lab"><span>0 · ${t('ov')}</span><span>${t('ob')} · 100</span></div></div>`;
-    const mx=Math.max(...d.e.map(x=>Math.abs(x[1])),1);
-    ev=`<h4>${t('why')}</h4><p class="mu s" style="margin:0">${t('why_n')}</p>`+d.e.map(x=>`<div class="ev"><span>${t('g_'+x[0])}</span><div><i class="${x[1]>=0?'p':'n'}" style="width:${Math.abs(x[1])/mx*50}%;${x[1]>=0?'left':'right'}:50%"></i></div><b class="${x[1]>=0?'up':'dn'}">${x[1]>0?'+':''}${nf(x[1],1)}</b></div>`).join('');
-  }
-  dg.innerHTML=`<div class="grab"></div><div class="sb">
-    <div class="dh">${ring(c.score,64,6)}<div class="grow"><h3>${esc(sym)}${trend}</h3><span class="mu s">#${c.rang} · ${esc(c.nom)}</span></div>${star(sym)}<button class="ib" data-x aria-label="${t('cl')}" style="font-size:22px;line-height:1">×</button></div>
-    <div class="px">${usd(price(c))}</div>
-    <div id="chw"></div>${stats}${rsi}${ev}</div>`;
-  if(!dg.open){dg.showModal();history.pushState({sheet:1},'');S.pushed=true}
-  dg.querySelector('.sb').scrollTop=0;
-  if(d)drawChart();
-}
-function drawChart(){
-  const d=S.det.coins[S.sel],v=d.c,N=Math.max(2,Math.min(S.rg||v.length,v.length)),o=v.length-N,W=600,H=210;
-  const w=v.slice(o),lo=Math.min(...w)*.98,hi=Math.max(...w)*1.02,Y=y=>H-(y-lo)/((hi-lo)||1)*H;
-  const P=a=>{let s='',k=0;a.slice(o).forEach((y,i)=>{if(y==null)return;s+=(k?'L':'M')+(i/(N-1)*W).toFixed(1)+' '+Y(y).toFixed(1);k=1});return s};
-  const up=w[N-1]>=w[0],c=up?'var(--up)':'var(--dn)',line=P(v);
-  const MA={20:'#fb923c',50:'#2dd4bf',100:'#a78bfa'};
-  const rg=[[30,'30'+t('d7').slice(-1)],[90,'90'+t('d7').slice(-1)],[180,'180'+t('d7').slice(-1)],[0,t('mx')]];
-  $('#chw').innerHTML=`<div class="tip" id="tip"></div>
-   <svg id="ch" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="ar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up?'#34d399':'#f87171'}" stop-opacity=".35"/><stop offset="1" stop-color="${up?'#34d399':'#f87171'}" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line} L${W} ${H} L0 ${H}Z" fill="url(#ar)"/>
-    ${[20,50,100].filter(n=>S.ma[n]).map(n=>`<path d="${P(sma(v,n))}" fill="none" stroke="${MA[n]}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join('')}
-    <path d="${line}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <g id="cx" visibility="hidden"><line id="cxl" y1="0" y2="${H}" stroke="var(--mu)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><circle id="cxc" r="5" fill="var(--s1)" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></g></svg>
-   <div class="ctl"><div class="pills">${rg.map(r=>`<button class="pill" data-rg="${r[0]}" aria-pressed="${(S.rg||0)===r[0]}">${r[1]}</button>`).join('')}</div>
-    <div class="lg">${[20,50,100].map(n=>`<button data-ma="${n}" aria-pressed="${S.ma[n]}" style="--c:${MA[n]}"><i></i>${n}</button>`).join('')}</div></div>`;
-  const tip=$('#tip'),svg=$('#ch');
-  const show=i=>{
-    const ch=(w[i]/w[0]-1)*100;
-    tip.innerHTML=`<b style="color:var(--tx)">${usd(w[i])}</b> · ${i===N-1?t('today'):t('ago')+(N-1-i)} · ${pc(ch)}`;
-  };
-  show(N-1);
-  const mv=e=>{
-    const b=svg.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),i=Math.round(x*(N-1)),px=i/(N-1)*W;
-    $('#cx').setAttribute('visibility','visible');
-    $('#cxl').setAttribute('x1',px);$('#cxl').setAttribute('x2',px);
-    $('#cxc').setAttribute('cx',px);$('#cxc').setAttribute('cy',Y(w[i]));
-    show(i);
-  };
-  svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);
-  svg.addEventListener('pointerleave',()=>{$('#cx').setAttribute('visibility','hidden');show(N-1)});
-}
+GR = {"trend": [k for k in FEATS if k.startswith(("ret", "rel", "dist_sma", "rk_ret"))],
+      "risk": ["vol7", "vol30", "vol_ratio", "atr14", "rk_vol30"], "highs": ["dd90", "dd365", "dd_ath", "rk_dd90"],
+      "vol": ["vol_rel", "liq30", "rk_vol_rel"], "rsi": ["rsi14"], "mkt": list(marche), "btc": ["corr_btc60"]}
+X = actuel[FEATS]
+p0 = final.predict_proba(X)[:, 1]
+med = labeled[FEATS].median()
+imp = {}
+for g, cols in GR.items():
+    Xg = X.copy()
+    Xg[cols] = med[cols].to_numpy()
+    imp[g] = p0 - final.predict_proba(Xg)[:, 1]
+det = {}
+for n_, sym in enumerate(actuel.index):
+    c = close[sym].dropna().iloc[-280:]
+    r = actuel.loc[sym]
+    det[sym] = {"c": [float(f"{v:.6g}") for v in c],
+                "i": {k: (None if pd.isna(r[k]) else round(float(r[k]), 4))
+                      for k in ("ret7", "ret30", "ret90", "dd90", "dd365", "dd_ath", "rsi14", "vol30", "vol_rel")},
+                "e": [[g, round(float(imp[g][n_]) * 100, 1)] for g in GR]}
+json.dump({"date": str(jour.date()), "coins": det}, open(os.path.join(OUT, "detail.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, separators=(",", ":"))
 
-/* ═════════ Interactions ═════════ */
-document.addEventListener('click',e=>{
-  const g=k=>e.target.closest(`[${k}]`);
-  let b;
-  if(b=g('data-f')){e.stopPropagation();const s=b.dataset.f;S.fav.has(s)?S.fav.delete(s):S.fav.add(s);store.set('fav',JSON.stringify([...S.fav]));
-    document.querySelectorAll(`[data-f="${CSS.escape(s)}"]`).forEach(x=>{x.setAttribute('aria-pressed',S.fav.has(s))});
-    if(S.tab==='fav'&&!$('#dg').open)view();return}
-  if(b=g('data-x')){$('#dg').close();return}
-  if(b=g('data-l')){L=b.dataset.l;store.set('lang',L);shell();return}
-  if(b=g('data-tab')){S.tab=b.dataset.tab;view();scrollTo({top:0});return}
-  if(b=g('data-th')){const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;store.set('theme',n);document.querySelector('meta[name=theme-color]').content=n==='light'?'#f3f5f4':'#0a0e13';return}
-  if(b=g('data-rf')){load(true);return}
-  if(b=g('data-inst')){if(dip){dip.prompt();dip.userChoice.finally(()=>{dip=null;$('#inst').hidden=true})}return}
-  if(b=g('data-hide')){store.set('iosHint','1');b.closest('.ios').remove();return}
-  if(b=g('data-hp')){S.hp=b.dataset.hp;home();return}
-  if(b=g('data-sort')){S.sort=b.dataset.sort;rank(S.tab==='fav');return}
-  if(b=g('data-more')){S.more=!S.more;rankList(S.tab==='fav');return}
-  if(b=g('data-rg')){S.rg=+b.dataset.rg;drawChart();return}
-  if(b=g('data-ma')){S.ma[b.dataset.ma]=!S.ma[b.dataset.ma];drawChart();return}
-  if(b=g('data-s')){fiche(b.dataset.s);return}
-  if(e.target.id==='dg')$('#dg').close();
-});
-/* Bouton « retour » du téléphone = ferme la fiche */
-document.addEventListener('close',e=>{if(e.target.id!=='dg')return;if(S.pushed){S.pushed=false;history.back()}if(S.tab==='fav')view()},true);
-addEventListener('popstate',()=>{const d=$('#dg');if(d&&d.open){S.pushed=false;d.close()}});
+hist = os.path.join(OUT, "scores_history.csv")
+deja = os.path.exists(hist) and str(jour.date()) in open(hist, encoding="utf-8").read()
+if not deja:
+    nouveau = not os.path.exists(hist)
+    with open(hist, "a", encoding="utf-8") as f:
+        if nouveau:
+            f.write("date,symbole,rang,score,proba,prix\n")
+        for e in liste:
+            f.write(f"{jour.date()},{e['symbole']},{e['rang']},{e['score']},{e['proba_top30']},{e['prix']}\n")
 
-/* Tirer pour actualiser */
-(function(){
-  let y0=null,dy=0;const p=$('#ptr');
-  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!$('#dg')?.open&&e.touches.length===1)?e.touches[0].clientY:null;dy=0},{passive:true});
-  addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;
-    if(dy>8){p.textContent=dy>90?t('ptr'):t('ptr0');p.style.opacity=Math.min(1,dy/70);p.style.transform=`translate(-50%,${Math.min(dy,110)-80}px)`}},{passive:true});
-  addEventListener('touchend',()=>{if(y0==null)return;if(dy>90)load(true);p.style.opacity=0;p.style.transform='translate(-50%,-80px)';y0=null},{passive:true});
-})();
 
-/* Installation (Android / Chrome) */
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;const b=$('#inst');if(b)b.hidden=false});
-addEventListener('online',()=>{S.sc&&view();load()});
-addEventListener('offline',()=>{S.sc&&view();toast(t('off'))});
 
-/* Service worker : permet l'installation et le mode hors ligne */
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+def evaluer_reel():
+    """Compare les scores deja publies (scores_history.csv) aux rendements reellement observes."""
+    h = pd.read_csv(hist, parse_dates=["date"])
+    liq_ok = F["liq30"] >= np.log(MIN_VOL_USD)
+    res = {}
+    for hor in (7, 15, 20):
+        lignes = []
+        for d, g in h.groupby("date"):
+            d2 = d + pd.Timedelta(days=hor)
+            if d not in close.index or d2 not in close.index:
+                continue
+            r = close.loc[d2] / close.loc[d] - 1
+            g = g.set_index("symbole").sort_values("rang")
+            g = g[[(s in r.index) and pd.notna(r[s]) for s in g.index]]
+            if len(g) < 10:
+                continue
+            top = g[[bool(liq_ok.loc[d, s]) for s in g.index]].head(N_PICK).index
+            lignes.append((d, float(r[top].mean()), float(r[g.index].mean()),
+                           float(btc_c.loc[d2] / btc_c.loc[d] - 1)))
+        if lignes:
+            df = pd.DataFrame(lignes, columns=["date", "top5", "univers", "btc"])
+            res[f"{hor}j"] = {"dates_evaluees": len(df),
+                              "periodes_independantes": max(1, len(df) // hor),
+                              "rendement_top5_%": round(float(df.top5.mean()) * 100, 2),
+                              "rendement_univers_%": round(float(df.univers.mean()) * 100, 2),
+                              "rendement_btc_%": round(float(df.btc.mean()) * 100, 2),
+                              "top5_bat_univers_%": round(float((df.top5 > df.univers).mean()) * 100, 1)}
+        else:
+            res[f"{hor}j"] = {"dates_evaluees": 0}
+    res["note"] = ("Test en conditions reelles : fiable seulement apres plusieurs periodes independantes "
+                   "(au moins 6 de 20 jours, soit environ 4 mois).")
+    with open(os.path.join(OUT, "live_test.json"), "w", encoding="utf-8") as f:
+        json.dump(res, f, ensure_ascii=False, indent=1)
+    return res
 
-load();
-/* ═════ AJOUT : reco n°1 + 3 indicateurs ═════ */
-const N2={
-fr:{rec:"Coin recommandé du moment",recn:"Meilleur score du modèle parmi les coins liquides. Outil d'étude, pas un conseil.",pts:"Ce qui le porte",mc:"Capitalisation crypto",mcn:"Valeur totale du marché crypto, comparée à son plus haut historique (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Voir la fiche complète"},
-es:{rec:"Moneda recomendada del momento",recn:"Mejor puntuación del modelo entre las monedas líquidas. Herramienta de estudio, no un consejo.",pts:"Lo que la impulsa",mc:"Capitalización cripto",mcn:"Valor total del mercado cripto, comparado con su máximo histórico (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Ver la ficha completa"},
-en:{rec:"Recommended coin right now",recn:"Highest model score among liquid coins. Research tool, not advice.",pts:"What drives it",mc:"Crypto market cap",mcn:"Total crypto market value, compared with its all-time high (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Open full details"}};
-for(const l in N2)Object.assign(T[l],N2[l]);
 
-const MCAP_ATH=4.27e12; // ATH du 6 oct. 2025 (TradingView/CoinGecko). Si market.json fournit mcap.ath, la plus grande valeur gagne.
-S.mc=null;
-async function loadMcap(){
-  const m=S.mk&&S.mk.mcap;
-  if(m&&m.valeur){S.mc={v:m.valeur,ath:Math.max(m.ath||0,MCAP_ATH),serie:m.serie||null};return}
-  try{
-    const r=await fetch('https://api.coingecko.com/api/v3/global');
-    const v=(await r.json()).data.total_market_cap.usd;
-    if(v){S.mc={v,ath:MCAP_ATH,serie:null};store.set('mc',String(v))}
-  }catch(e){const v=+store.get('mc','0');S.mc=v?{v,ath:MCAP_ATH,serie:null}:null}
-}
-const tril=v=>nf(v/1e12,2)+' T$';
+test_reel = evaluer_reel()
+print("Test reel :", {k: v.get("dates_evaluees") for k, v in test_reel.items() if k != "note"})
 
-function heroSection(){
-  const c=topList()[0];if(!c)return '';
-  const d=S.det&&S.det.coins[c.symbole],x=lv(c),sym=esc(c.symbole);
-  let tag='',why='';
-  if(d){
-    const v=d.c,Lc=v[v.length-1],[a20,a50,a100]=[20,50,100].map(n=>{const s=sma(v,n);return s[s.length-1]});
-    const tr=Lc>a20&&Lc>a50&&a20>a50?['up',t('tu')]:Lc<a20&&Lc<a50&&Lc<a100?['dn',t('td')]:['mu',t('tn')];
-    tag=`<span class="tag ${tr[0]}">${tr[1]}</span>`;
-    const pos=d.e.filter(e=>e[1]>0).sort((p,q)=>q[1]-p[1]).slice(0,3);
-    if(pos.length)why=`<div><div class="ct">${t('pts')}</div><ul>${pos.map(e=>`<li><span>${t('g_'+e[0])}</span><b class="up">+${nf(e[1],1)}</b></li>`).join('')}</ul></div>`;
-  }
-  const sp=last30(c.symbole);
-  return `<section style="margin-top:14px"><div class="hero" data-s="${sym}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()">
-   <div class="kick">★ ${t('rec')}</div>
-   <div class="hh">${ring(c.score,64,6)}<div class="grow"><h3>${sym}${tag}</h3><span class="mu s">#${c.rang} · ${esc(c.nom)}</span></div><div class="hp"><span class="hpx">${usd(price(c))}</span>${star(c.symbole)}</div></div>
-   <div class="hg"><div><span>${t('d1')}</span>${pc(x?x.var_24h:null)}</div><div><span>${t('d7')}</span>${pc(c['ret7_%'])}</div><div><span>${t('d30')}</span>${pc(c['ret30_%'])}</div><div><span>${t('vol')}</span>$${nf(c['volume_30j_Musd'],1)}M</div></div>
-   <div class="hw">${sp?`<div>${mini(sp,160,44,'sp')}</div>`:''}${why}</div>
-   <p class="note">${t('recn')}</p><div class="go">${t('fiche')} ›</div></div></section>`;
-}
-function mcCard(){
-  const m=S.mc;
-  if(!m)return `<div class="card"><div class="ct">${t('mc')}</div><div class="cb">–</div></div>`;
-  const ath=Math.max(m.ath,m.v),p=m.v/ath*100;
-  let g;
-  if(m.serie&&m.serie.length>1){
-    const s=m.serie.map(z=>z[1]),lo=Math.min(...s);
-    g=`<svg class="sp push" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="300" y1="1" y2="1" stroke="var(--wa)" stroke-dasharray="4 3"/><path d="${pth(s,300,34,lo,ath)}" transform="translate(0 1)" fill="none" stroke="var(--ac)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
-  }else g=`<div class="mcb push"><i style="width:${p.toFixed(1)}%"></i></div>`;
-  return `<div class="card"><div class="ct">${t('mc')}</div><div class="cb">${tril(m.v)}<small>${pc(p-100)}</small></div>${g}<div class="mcl"><span>${t('vath')}</span><span>${t('ath')} ${tril(ath)}</span></div><p>${t('mcn')}</p></div>`;
-}
-function trioSection(){
-  const m=S.mk||{},a=m.alt,v=m.volbtc;
-  const al=a?`<div class="card"><div class="ct">${t('alt')}</div><div class="cb">${a.valeur} %<small class="mu">${t(a.valeur>=75?'a1':a.valeur<=25?'a2':'a3')}</small></div><div class="trk push"><u style="left:25%"></u><u style="left:75%"></u><b style="left:${Math.max(2,Math.min(98,a.valeur))}%"></b></div><p>${t('alt_n')}</p></div>`:'';
-  const vo=v?`<div class="card"><div class="ct">${t('vb')}</div><div class="cb">${nf(v.valeur,0)} %<small class="mu">${t(v.valeur<35?'v1':v.valeur<60?'v2':'v3')}</small></div>${spark(v.serie,0,Math.max(100,...v.serie.map(y=>y[1])),[]).replace('class="sp"','class="sp push"')}<p>${t('vb_n')}</p></div>`:'';
-  return `<div class="tri">${al}${mcCard()}${vo}</div>`;
-}
-
-/* ═════ v3 : Fear & Greed, 4 bulles, fiabilité ═════ */
-const N3={
-fr:{mcs:"Market cap",trk:"Fiabilité de l'outil",trk_n:"Note sur 100 calculée sur les prévisions arrivées à échéance (20 j) : bat BTC (40 %), rendement positif (30 %), stop non touché (30 %). Les lots se chevauchent : tant que peu de lots sont terminés, la note est provisoire.",trk_w:"Mesure en cours. Première note le",trk_p:"provisoire",lots:"lots terminés",ref:"Référence (test sur le passé) : le modèle bat l'univers dans",bat:"Bat BTC",pos:"Positifs",prot:"Capital protégé",hit:"Objectif atteint",prof:"Profil",obj:"objectif",stp:"stop",lt_d:"Lot du",lt_s:"État",lt_r:"Top 5",lt_b:"BTC",done:"terminé",day:"jour",cur:"En cours"},
-es:{mcs:"Market cap",trk:"Fiabilidad de la herramienta",trk_n:"Nota sobre 100 calculada con las previsiones vencidas (20 d): supera a BTC (40 %), rendimiento positivo (30 %), stop no alcanzado (30 %). Los lotes se solapan: con pocos lotes terminados la nota es provisional.",trk_w:"Medición en curso. Primera nota el",trk_p:"provisional",lots:"lotes terminados",ref:"Referencia (prueba sobre el pasado): el modelo supera al universo en",bat:"Supera a BTC",pos:"Positivos",prot:"Capital protegido",hit:"Objetivo logrado",prof:"Perfil",obj:"objetivo",stp:"stop",lt_d:"Lote del",lt_s:"Estado",lt_r:"Top 5",lt_b:"BTC",done:"terminado",day:"día",cur:"En curso"},
-en:{mcs:"Market cap",trk:"Tool reliability",trk_n:"Score out of 100 based on forecasts that reached maturity (20 d): beats BTC (40%), positive return (30%), stop not hit (30%). Batches overlap: with few finished batches the score is provisional.",trk_w:"Measuring. First score on",trk_p:"provisional",lots:"finished batches",ref:"Reference (backtest): the model beats the universe in",bat:"Beats BTC",pos:"Positive",prot:"Capital protected",hit:"Target hit",prof:"Profile",obj:"target",stp:"stop",lt_d:"Batch of",lt_s:"Status",lt_r:"Top 5",lt_b:"BTC",done:"done",day:"day",cur:"Open"}};
-for(const l in N3)Object.assign(T[l],N3[l]);
-const dfmt=d=>new Date(d+'T00:00:00Z').toLocaleDateString(L,{day:'numeric',month:'short',timeZone:'UTC'});
-
-function trackSection(){
-  const r=S.tr;if(!r)return '';
-  const s=r.score,c=r.composantes,pr=r.profil;
-  const big=s.valeur!=null?ring(s.valeur,64,6):`<svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="var(--bd)" stroke-width="6"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" class="rt" style="font-size:20px">–</text></svg>`;
-  const tx=s.valeur!=null?`<b>${s.lots} ${t('lots')}</b>${s.provisoire?` · <span style="color:var(--wa)">${t('trk_p')}</span>`:''}`:`${t('trk_w')} <b>${s.premiere_mesure?dfmt(s.premiere_mesure):'–'}</b>`;
-  const st=c?`<div class="st4"><div><span>${t('bat')}</span>${c.bat_btc} %</div><div><span>${t('pos')}</span>${c.positifs} %</div><div><span>${t('prot')}</span>${c.capital_protege} %</div><div><span>${t('hit')}</span>${c.objectif} %</div></div>`:'';
-  const ch=r.serie&&r.serie.length>1?spark(r.serie,0,100,[50]):'';
-  const rows=r.lots.slice(0,6).map(l=>`<div class="lt"><span>${dfmt(l.date)}</span><span class="mu">${l.statut==='termine'?t('done'):t('day')+' '+l.jour+'/'+pr.horizon}</span><span>${pc(l.ret)}</span><span class="mu">${pc(l.btc)}</span></div>`).join('');
-  return `<section><h2>${t('trk')}</h2><div class="card tk"><div class="top3"><div class="big">${big}</div><div class="tx">${tx}<br><span class="mu">${t('prof')} ${esc(pr.nom)} : ${t('obj')} +${pr.objectif} % · ${t('stp')} ${pr.stop} % · ${pr.horizon} j</span></div></div>${ch}${st}
-   <div class="lt h" style="margin-top:12px"><span>${t('lt_d')}</span><span>${t('lt_s')}</span><span>${t('lt_r')}</span><span>${t('lt_b')}</span></div>${rows}
-   <p>${t('trk_n')}${r.reference&&r.reference.bat_univers_pct?` ${t('ref')} ${r.reference.bat_univers_pct} %.`:''}</p></div></section>`;
-}
-
-/* ═════ v4 : grille 2x2 + newsletter ═════ */
-const NEWSLETTER_URL=''; // <- coller ici l'adresse du script Google (guide newsletter)
-const N4={
-fr:{nl:"Newsletter",nl_n:"Environ 2 e-mails par mois, et un message de plus quand une opportunité réunit toutes les conditions : niveaux de référence d'entrée et de sortie, avec le bilan de fiabilité.",nl_e:"Ton adresse e-mail",nl_b:"S'inscrire",nl_c:"J'accepte de recevoir la newsletter d'Altracker. Mon adresse n'est utilisée que pour cela ; désinscription en un clic dans chaque e-mail. Contenu informatif, pas un conseil en investissement.",nl_ok:"Merci ! Un e-mail de confirmation vient de t'être envoyé (pense à vérifier les spams).",nl_bad:"Adresse e-mail invalide.",nl_cons:"Coche la case pour accepter.",nl_soon:"Inscription bientôt disponible.",nl_err:"Envoi impossible, réessaie plus tard."},
-es:{nl:"Newsletter",nl_n:"Unos 2 correos al mes, y uno más cuando una oportunidad reúne todas las condiciones: niveles de referencia de entrada y salida, con el balance de fiabilidad.",nl_e:"Tu correo electrónico",nl_b:"Suscribirme",nl_c:"Acepto recibir la newsletter de Altracker. Mi correo solo se usa para esto; baja con un clic en cada mensaje. Contenido informativo, no es asesoramiento de inversión.",nl_ok:"¡Gracias! Te hemos enviado un correo de confirmación (revisa el spam).",nl_bad:"Correo no válido.",nl_cons:"Marca la casilla para aceptar.",nl_soon:"Suscripción próximamente.",nl_err:"No se pudo enviar, inténtalo más tarde."},
-en:{nl:"Newsletter",nl_n:"About 2 emails a month, plus one more when an opportunity meets every condition: reference entry and exit levels, with the reliability report.",nl_e:"Your email address",nl_b:"Subscribe",nl_c:"I agree to receive the Altracker newsletter. My address is used only for this; one-click unsubscribe in every email. Informational content, not investment advice.",nl_ok:"Thanks! A confirmation email has been sent (check your spam folder).",nl_bad:"Invalid email address.",nl_cons:"Tick the box to agree.",nl_soon:"Sign-up coming soon.",nl_err:"Could not send, please try again later."}};
-for(const l in N4)Object.assign(T[l],N4[l]);
-
-function gridSection(){
-  const m=S.mk||{},f=m.fng,a=m.alt,v=m.volbtc;
-  const fg=f?`<div class="card"><div class="ct">${t('fg')}</div>${gauge(f.valeur)}<div class="glab">${t(f.valeur<25?'f1':f.valeur<45?'f2':f.valeur<56?'f3':f.valeur<75?'f4':'f5')}</div>${spark(f.serie,0,100,[25,75])}<p>${t('fg_n')}</p></div>`:'';
-  const al=a?`<div class="card"><div class="ct">${t('alt')}</div><div class="cb">${a.valeur} %<small class="mu">${t(a.valeur>=75?'a1':a.valeur<=25?'a2':'a3')}</small></div><div class="trk"><u style="left:25%"></u><u style="left:75%"></u><b style="left:${Math.max(2,Math.min(98,a.valeur))}%"></b></div>${spark(a.serie,0,100,[25,75])}<p>${t('alt_n')}</p></div>`:'';
-  const vo=v?`<div class="card"><div class="ct">${t('vb')}</div><div class="cb">${nf(v.valeur,0)} %<small class="mu">${t(v.valeur<35?'v1':v.valeur<60?'v2':'v3')}</small></div>${spark(v.serie,0,Math.max(100,...v.serie.map(y=>y[1])),[])}<p>${t('vb_n')}</p></div>`:'';
-  return `<div class="grid2">${fg}${mcCard()}${al}${vo}</div>`;
-}
-function nlSection(){
-  return `<section><h2>${t('nl')}</h2><div class="card nl"><p style="margin:0;font-size:13px">${t('nl_n')}</p>
-   <div class="nlr"><input type="email" id="nle" placeholder="${t('nl_e')}" autocomplete="email" aria-label="${t('nl_e')}"><input type="text" id="nlh" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px"><button class="pill nlb" data-nl>${t('nl_b')}</button></div>
-   <label class="sw nlc"><input type="checkbox" id="nlc"><span>${t('nl_c')}</span></label><p id="nlm" role="status"></p></div></section>`;
-}
-document.addEventListener('click',async e=>{
-  if(!e.target.closest('[data-nl]'))return;
-  const m=$('#nlm'),em=($('#nle').value||'').trim();
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){m.textContent=t('nl_bad');return}
-  if(!$('#nlc').checked){m.textContent=t('nl_cons');return}
-  if(!NEWSLETTER_URL){m.textContent=t('nl_soon');return}
-  try{
-    await fetch(NEWSLETTER_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({action:'subscribe',email:em,lang:L,consent:'1',website:$('#nlh').value||''})});
-    m.textContent=t('nl_ok');$('#nle').value='';$('#nlc').checked=false;
-  }catch(err){m.textContent=t('nl_err')}
-});
-
-/* Accueil : coin n°1, grille 2x2, Top 5, fiabilité, carte du marché, newsletter */
-function home(){
-  if(!S.mcT||Date.now()-S.mcT>6e4){S.mcT=Date.now();loadMcap().then(()=>{if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()})}
-  if(S.tr===undefined){S.tr=null;j('data/track/track.json').then(x=>{S.tr=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
-  $('#view').innerHTML=`${metaStrip()}<p class="mu s" style="margin:8px 0 0">${t('sub')}</p><p class="disc">${t('disc')}</p>
-   ${heroSection()}${gridSection()}
-   <section><h2>${t('top')}</h2><p class="mu s" style="margin:4px 0 0">${t('topn')}</p><div class="car">${topList().map(topCard).join('')}</div></section>
-   ${trackSection()}${heatSection()}${nlSection()}${iosHint()}`;
-}
-</script>
-</body>
-</html>
+print(f"\nTop 5 liquide au {jour.date()} : " + ", ".join(f"{e['symbole']} ({e['score']})" for e in [e for e in liste if e["liquide"]][:N_PICK]))
+print("Rapport : data/model/backtest_report.json")
