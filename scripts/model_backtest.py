@@ -26,6 +26,17 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import roc_auc_score
 
+# --- Securite : un navigateur ne sait pas lire NaN / Infinity dans un JSON -> on les remplace par null
+import math as _math
+def _propre(o):
+    if isinstance(o, float): return None if (_math.isnan(o) or _math.isinf(o)) else o
+    if isinstance(o, dict): return {k: _propre(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)): return [_propre(v) for v in o]
+    return o
+_json_dump = json.dump
+json.dump = lambda obj, fp, **kw: _json_dump(_propre(obj), fp, **kw)
+
+
 warnings.filterwarnings("ignore")
 
 DATA = sys.argv[1] if len(sys.argv) > 1 else "data"
