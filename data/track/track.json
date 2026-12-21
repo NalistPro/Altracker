@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-19",
+ "maj": "2026-12-20",
  "profil": {
   "nom": "Père de famille",
   "objectif": 12.0,
@@ -8,8 +8,8 @@
  },
  "score": {
   "valeur": 49,
-  "lots": 55,
-  "picks": 275,
+  "lots": 56,
+  "picks": 280,
   "provisoire": false,
   "premiere_mesure": "2026-10-26",
   "poids": [
@@ -25,7 +25,7 @@
   "capital_protege": 51,
   "objectif": 14,
   "stop": 49,
-  "picks": 275
+  "picks": 280
  },
  "serie": [
   [
@@ -247,11 +247,15 @@
   [
    "2026-12-19",
    49
+  ],
+  [
+   "2026-12-20",
+   49
   ]
  ],
  "lots": [
   {
-   "date": "2026-12-19",
+   "date": "2026-12-20",
    "statut": "en_cours",
    "jour": 0,
    "ret": 0.0,
@@ -267,11 +271,27 @@
    ]
   },
   {
-   "date": "2026-12-18",
+   "date": "2026-12-19",
    "statut": "en_cours",
    "jour": 1,
-   "ret": -1.8,
-   "btc": 2.92,
+   "ret": 2.71,
+   "btc": -1.35,
+   "objectif": 0,
+   "stop": 0,
+   "picks": [
+    "PIEVERSE",
+    "ALGO",
+    "MNT",
+    "VVV",
+    "TRX"
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "statut": "en_cours",
+   "jour": 2,
+   "ret": 0.81,
+   "btc": 1.53,
    "objectif": 0,
    "stop": 1,
    "picks": [
@@ -285,10 +305,10 @@
   {
    "date": "2026-12-17",
    "statut": "en_cours",
-   "jour": 2,
-   "ret": 1.75,
-   "btc": 4.98,
-   "objectif": 0,
+   "jour": 3,
+   "ret": 4.55,
+   "btc": 3.57,
+   "objectif": 1,
    "stop": 1,
    "picks": [
     "ALGO",
@@ -301,9 +321,9 @@
   {
    "date": "2026-12-16",
    "statut": "en_cours",
-   "jour": 3,
-   "ret": 1.32,
-   "btc": 6.9,
+   "jour": 4,
+   "ret": 4.12,
+   "btc": 5.46,
    "objectif": 1,
    "stop": 1,
    "picks": [
@@ -317,9 +337,9 @@
   {
    "date": "2026-12-15",
    "statut": "en_cours",
-   "jour": 4,
-   "ret": -1.56,
-   "btc": 6.25,
+   "jour": 5,
+   "ret": -1.06,
+   "btc": 4.82,
    "objectif": 0,
    "stop": 1,
    "picks": [
@@ -333,9 +353,9 @@
   {
    "date": "2026-12-14",
    "statut": "en_cours",
-   "jour": 5,
-   "ret": 3.56,
-   "btc": 2.92,
+   "jour": 6,
+   "ret": 6.69,
+   "btc": 1.54,
    "objectif": 2,
    "stop": 2,
    "picks": [
@@ -349,9 +369,9 @@
   {
    "date": "2026-12-13",
    "statut": "en_cours",
-   "jour": 6,
-   "ret": -0.14,
-   "btc": -1.1,
+   "jour": 7,
+   "ret": 2.79,
+   "btc": -2.43,
    "objectif": 1,
    "stop": 3,
    "picks": [
@@ -360,22 +380,6 @@
     "MNT",
     "TRX",
     "VVV"
-   ]
-  },
-  {
-   "date": "2026-12-12",
-   "statut": "en_cours",
-   "jour": 7,
-   "ret": 1.69,
-   "btc": -1.15,
-   "objectif": 2,
-   "stop": 1,
-   "picks": [
-    "PIEVERSE",
-    "TRX",
-    "MNT",
-    "VVV",
-    "JST"
    ]
   }
  ],
