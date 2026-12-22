@@ -1,13 +1,13 @@
 {
- "date_utc": "2026-12-21T07:17:16.675920+00:00",
- "jour_traite": "2026-12-21",
+ "date_utc": "2026-12-22T07:34:32.018523+00:00",
+ "jour_traite": "2026-12-22",
  "coins": 62,
  "statuts": {
   "ok": 59,
   "ignore": 3
  },
  "taux_echec_%": 0.0,
- "fear_greed": "ok (3242 jours, derniere 2026-12-21)",
+ "fear_greed": "ok (3243 jours, derniere 2026-12-22)",
  "archivage": {
   "global": "ok",
   "derives": "ok (57 coins)",
