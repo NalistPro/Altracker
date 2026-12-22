@@ -2623,5 +2623,40 @@
     "score": 88
    }
   ]
+ },
+ {
+  "date": "2026-12-21",
+  "picks": [
+   {
+    "symbole": "PIEVERSE",
+    "nom": "Pieverse",
+    "prix": 3.8519,
+    "score": 100
+   },
+   {
+    "symbole": "ALGO",
+    "nom": "Algorand",
+    "prix": 0.0965,
+    "score": 98
+   },
+   {
+    "symbole": "VVV",
+    "nom": "Venice Token",
+    "prix": 29.165,
+    "score": 95
+   },
+   {
+    "symbole": "TRX",
+    "nom": "TRON",
+    "prix": 0.2778,
+    "score": 93
+   },
+   {
+    "symbole": "POL",
+    "nom": "POL (ex-MATIC)",
+    "prix": 0.05616,
+    "score": 86
+   }
+  ]
  }
 ]
