@@ -2798,5 +2798,40 @@
     "score": 88
    }
   ]
+ },
+ {
+  "date": "2026-12-26",
+  "picks": [
+   {
+    "symbole": "PIEVERSE",
+    "nom": "Pieverse",
+    "prix": 4.3746,
+    "score": 98
+   },
+   {
+    "symbole": "ALGO",
+    "nom": "Algorand",
+    "prix": 0.1064,
+    "score": 95
+   },
+   {
+    "symbole": "币安人生",
+    "nom": "币安人生 (BinanceLife)",
+    "prix": 0.5459779216644008,
+    "score": 93
+   },
+   {
+    "symbole": "TRX",
+    "nom": "TRON",
+    "prix": 0.286,
+    "score": 92
+   },
+   {
+    "symbole": "POL",
+    "nom": "POL (ex-MATIC)",
+    "prix": 0.05626,
+    "score": 88
+   }
+  ]
  }
 ]
