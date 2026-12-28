@@ -1,27 +1,27 @@
 {
  "7j": {
-  "dates_evaluees": 74,
+  "dates_evaluees": 75,
   "periodes_independantes": 10,
-  "rendement_top5_%": -1.35,
-  "rendement_univers_%": -3.89,
-  "rendement_btc_%": -4.59,
-  "top5_bat_univers_%": 70.3
+  "rendement_top5_%": -1.29,
+  "rendement_univers_%": -3.86,
+  "rendement_btc_%": -4.44,
+  "top5_bat_univers_%": 70.7
  },
  "15j": {
-  "dates_evaluees": 66,
+  "dates_evaluees": 67,
   "periodes_independantes": 4,
-  "rendement_top5_%": -2.77,
-  "rendement_univers_%": -8.86,
-  "rendement_btc_%": -11.3,
-  "top5_bat_univers_%": 90.9
+  "rendement_top5_%": -2.59,
+  "rendement_univers_%": -8.68,
+  "rendement_btc_%": -11.08,
+  "top5_bat_univers_%": 91.0
  },
  "20j": {
-  "dates_evaluees": 61,
+  "dates_evaluees": 62,
   "periodes_independantes": 3,
-  "rendement_top5_%": -5.38,
-  "rendement_univers_%": -12.45,
-  "rendement_btc_%": -15.96,
-  "top5_bat_univers_%": 88.5
+  "rendement_top5_%": -5.08,
+  "rendement_univers_%": -12.23,
+  "rendement_btc_%": -15.64,
+  "top5_bat_univers_%": 88.7
  },
  "note": "Test en conditions reelles : fiable seulement apres plusieurs periodes independantes (au moins 6 de 20 jours, soit environ 4 mois)."
 }

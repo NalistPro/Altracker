@@ -1,15 +1,15 @@
 {
- "date_utc": "2026-12-27T07:13:40.973378+00:00",
- "jour_traite": "2026-12-27",
+ "date_utc": "2026-12-28T08:09:18.888384+00:00",
+ "jour_traite": "2026-12-28",
  "coins": 62,
  "statuts": {
   "ok": 59,
   "ignore": 3
  },
  "taux_echec_%": 0.0,
- "fear_greed": "ok (3248 jours, derniere 2026-12-27)",
+ "fear_greed": "ok (3249 jours, derniere 2026-12-28)",
  "archivage": {
-  "global": "deja fait aujourd'hui",
+  "global": "ok",
   "derives": "ok (57 coins)",
   "tvl": "ok (27 coins)"
  },
