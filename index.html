@@ -237,6 +237,20 @@ footer{margin-top:34px;font-size:12px;color:var(--mu);text-align:center}
 .nl .nlc{margin-top:10px;white-space:normal;align-items:flex-start;font-size:12px;margin-left:0}
 .nl .nlc input{margin-top:2px;flex:none}
 .nl #nlm{margin-top:8px;font-size:13px;color:var(--tx)}
+/* ═════ v6 : allocation de référence ═════ */
+.al{border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
+.al .kick{font-size:12.5px;font-weight:700;color:var(--ac)}
+.albar{display:flex;height:34px;border-radius:10px;overflow:hidden;margin-top:10px;font:700 13px system-ui}
+.albar div{display:flex;align-items:center;justify-content:center;min-width:0;color:#04201d}
+.albar .b{background:#fb923c}.albar .a{background:var(--ac)}
+.al ul{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px}
+.al li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}
+.al li small{display:block;color:var(--mu);font-size:11.5px}
+.al .why{margin:10px 0 0;font-size:13px}
+.al .bands{margin:8px 0 0;font-size:11.5px;color:var(--mu)}
+.apf svg{display:block;width:100%;height:auto;margin-top:8px}
+.apfl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.apfl i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -537,9 +551,9 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 load();
 /* ═════ AJOUT : reco n°1 + 3 indicateurs ═════ */
 const N2={
-fr:{rec:"Coin recommandé du moment",recn:"Meilleur score du modèle parmi les coins liquides. Outil d'étude, pas un conseil.",pts:"Ce qui le porte",mc:"Capitalisation crypto",mcn:"Valeur totale du marché crypto, comparée à son plus haut historique (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Voir la fiche complète"},
-es:{rec:"Moneda recomendada del momento",recn:"Mejor puntuación del modelo entre las monedas líquidas. Herramienta de estudio, no un consejo.",pts:"Lo que la impulsa",mc:"Capitalización cripto",mcn:"Valor total del mercado cripto, comparado con su máximo histórico (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Ver la ficha completa"},
-en:{rec:"Recommended coin right now",recn:"Highest model score among liquid coins. Research tool, not advice.",pts:"What drives it",mc:"Crypto market cap",mcn:"Total crypto market value, compared with its all-time high (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Open full details"}};
+fr:{rec:"Le mieux classé par le modèle",recn:"Meilleur score du modèle parmi les coins liquides. Outil d'étude, pas un conseil.",pts:"Ce qui le porte",mc:"Capitalisation crypto",mcn:"Valeur totale du marché crypto, comparée à son plus haut historique (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Voir la fiche complète"},
+es:{rec:"El mejor clasificado por el modelo",recn:"Mejor puntuación del modelo entre las monedas líquidas. Herramienta de estudio, no un consejo.",pts:"Lo que la impulsa",mc:"Capitalización cripto",mcn:"Valor total del mercado cripto, comparado con su máximo histórico (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Ver la ficha completa"},
+en:{rec:"Top ranked by the model",recn:"Highest model score among liquid coins. Research tool, not advice.",pts:"What drives it",mc:"Crypto market cap",mcn:"Total crypto market value, compared with its all-time high (ATH).",vath:"vs ATH",ath:"ATH",fiche:"Open full details"}};
 for(const l in N2)Object.assign(T[l],N2[l]);
 
 const MCAP_ATH=4.27e12; // ATH du 6 oct. 2025 (TradingView/CoinGecko). Si market.json fournit mcap.ath, la plus grande valeur gagne.
@@ -648,11 +662,35 @@ document.addEventListener('click',async e=>{
 /* Accueil : coin n°1, grille 2x2, Top 5, fiabilité, carte du marché, newsletter */
 function home(){
   if(!S.mcT||Date.now()-S.mcT>6e4){S.mcT=Date.now();loadMcap().then(()=>{if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()})}
+  if(S.al===undefined){S.al=null;j('data/allocation/allocation.json').then(x=>{S.al=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
   if(S.tr===undefined){S.tr=null;j('data/track/track.json').then(x=>{S.tr=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
   $('#view').innerHTML=`${metaStrip()}<p class="mu s" style="margin:8px 0 0">${t('sub')}</p><p class="disc">${t('disc')}</p>
-   ${heroSection()}${gridSection()}
+   ${allocSection()}${heroSection()}${gridSection()}
    <section><h2>${t('top')}</h2><p class="mu s" style="margin:4px 0 0">${t('topn')}</p><div class="car">${topList().map(topCard).join('')}</div></section>
-   ${trackSection()}${heatSection()}${nlSection()}${iosHint()}`;
+   ${trackSection()}${apfSection()}${heatSection()}${nlSection()}${iosHint()}`;
+}
+/* ═════ v6 : allocation de référence ═════ */
+const N6={
+fr:{rec:"Le mieux classé par le modèle",recn:"Meilleur score du modèle parmi les coins liquides. Un classement, pas une promesse : voir la fiabilité plus bas.",al_t:"Allocation de référence",al_si:"Indice Alt Season",al_cible:"part d'altcoins visée",al_none:"Aucun altcoin n'est en tendance positive aujourd'hui : la part d'altcoins visée reste en BTC.",al_why:"BTC est l'actif principal. La part d'altcoins monte avec l'alt season. Les altcoins retenus sont ceux en tendance positive (au-dessus de leurs moyennes 50 et 100 jours, en hausse sur 30 jours, meilleurs que BTC), classés par le modèle.",al_bands:"Moins de 25 % : 10 % d'altcoins · 25-50 % : 20 % · 50-75 % : 40 % · 75 % et plus : 60 %",al_stop:"sortie de prudence (−12 %)",al_ref:"réf.",al_note:"Simulation, sans levier et sans argent réel. Pas un conseil en investissement.",apf:"Allocation de référence face à BTC",apf_n:"Simulation sans argent réel depuis le 6 octobre, base 100.",apf_a:"Allocation",apf_b:"BTC seul"},
+es:{rec:"El mejor clasificado por el modelo",recn:"Mejor puntuación del modelo entre las monedas líquidas. Una clasificación, no una promesa: ver la fiabilidad más abajo.",al_t:"Asignación de referencia",al_si:"Índice Alt Season",al_cible:"parte de altcoins objetivo",al_none:"Hoy ninguna altcoin tiene tendencia positiva: la parte de altcoins objetivo se queda en BTC.",al_why:"BTC es el activo principal. La parte de altcoins sube con la alt season. Se eligen las altcoins con tendencia positiva (sobre sus medias de 50 y 100 días, al alza en 30 días, mejores que BTC), clasificadas por el modelo.",al_bands:"Menos de 25 %: 10 % de altcoins · 25-50 %: 20 % · 50-75 %: 40 % · 75 % o más: 60 %",al_stop:"salida de prudencia (−12 %)",al_ref:"ref.",al_note:"Simulación, sin apalancamiento ni dinero real. No es asesoramiento de inversión.",apf:"Asignación de referencia frente a BTC",apf_n:"Simulación sin dinero real desde el 6 de octubre, base 100.",apf_a:"Asignación",apf_b:"Solo BTC"},
+en:{rec:"Top ranked by the model",recn:"Highest model score among liquid coins. A ranking, not a promise: see the reliability below.",al_t:"Reference allocation",al_si:"Alt Season index",al_cible:"target altcoin share",al_none:"No altcoin has a positive trend today: the target altcoin share stays in BTC.",al_why:"BTC is the main asset. The altcoin share rises with alt season. Altcoins chosen are those with a positive trend (above their 50 and 100 day averages, up over 30 days, better than BTC), ranked by the model.",al_bands:"Below 25%: 10% altcoins · 25-50%: 20% · 50-75%: 40% · 75% and above: 60%",al_stop:"caution exit (−12%)",al_ref:"ref.",al_note:"Simulation, no leverage and no real money. Not investment advice.",apf:"Reference allocation vs BTC",apf_n:"Simulation with no real money since 6 October, base 100.",apf_a:"Allocation",apf_b:"BTC only"}};
+for(const l in N6)Object.assign(T[l],N6[l]);
+function allocSection(){
+  const a=S.al;if(!a)return '';
+  const li=a.picks.map(x=>`<li><span><b>${esc(x.symbole)}</b> <span class="mu">${esc(x.nom)}</span><small>${t('al_ref')} ${usd(x.prix)} · ${t('al_stop')} ${usd(x.stop)}</small></span><b>${nf(x.poids,0)} %</b></li>`).join('');
+  return `<section style="margin-top:14px"><div class="card al"><div class="kick">${t('al_t')}</div>
+   <div class="albar"><div class="b" style="width:${a.btc_pct}%">BTC ${a.btc_pct} %</div>${a.alts_pct>0?`<div class="a" style="width:${a.alts_pct}%">${a.alts_pct} %</div>`:''}</div>
+   <p class="why"><b>${t('al_si')} : ${a.alt_index} %</b> → ${t('al_cible')} : <b>${a.alts_cible_pct} %</b></p>
+   ${a.picks.length?`<ul><li><span><b>BTC</b></span><b>${a.btc_pct} %</b></li>${li}</ul>`:`<p class="why mu">${t('al_none')}</p>`}
+   <p class="why mu">${t('al_why')}</p><p class="bands">${t('al_bands')}</p><p class="bands">${t('al_note')}</p></div></section>`;
+}
+function apfSection(){
+  const a=S.al;if(!a||!a.serie||a.serie.length<2)return '';
+  const s=a.serie,K=[['apf_b','#fb923c',1],['apf_a','#2dd4bf',2]],all=s.flatMap(r=>r.slice(1)),lo=Math.min(...all,100)*.97,hi=Math.max(...all,100)*1.03,W=600,Hh=160;
+  const X=i=>i/(s.length-1)*W,Y=v=>Hh-(v-lo)/((hi-lo)||1)*Hh,last=s[s.length-1];
+  const path=k=>s.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(r[k]).toFixed(1)).join('');
+  return `<section><h2>${t('apf')}</h2><p class="mu s" style="margin:4px 0 0">${t('apf_n')}</p><div class="card apf"><svg viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(100).toFixed(1)}" y2="${Y(100).toFixed(1)}" stroke="var(--bd)" stroke-dasharray="4 4"/>${K.map(k=>`<path d="${path(k[2])}" fill="none" stroke="${k[1]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
+   <div class="apfl">${K.map(k=>`<span><i style="background:${k[1]}"></i>${t(k[0])} <b class="${last[k[2]]>=100?'up':'dn'}">${last[k[2]]>=100?'+':''}${nf(last[k[2]]-100,1)} %</b></span>`).join('')}</div></div></section>`;
 }
 </script>
 </body>
