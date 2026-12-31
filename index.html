@@ -251,6 +251,19 @@ footer{margin-top:34px;font-size:12px;color:var(--mu);text-align:center}
 .apf svg{display:block;width:100%;height:auto;margin-top:8px}
 .apfl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
 .apfl i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+/* ═════ v7 : accueil réorganisé ═════ */
+.hero .plan{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--ac) 12%,transparent);font-size:13px}
+.tc{padding-top:22px}
+.tc .tb{position:absolute;top:5px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:var(--ac);letter-spacing:.02em}
+.tc.hot{border-color:color-mix(in srgb,var(--ac) 55%,var(--bd))}
+.albar .u{background:#64748b;color:#fff}
+.alg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12.5px;color:var(--mu)}
+.alg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.alv{margin:10px 0 0;font-size:13px}
+.rl2{display:flex;align-items:center;gap:14px}
+.rl2 svg.cv{flex:1;min-width:0;height:46px}
+.rd{margin-top:10px}.rd summary{cursor:pointer;font-size:13px;color:var(--ac);font-weight:600}
+@media(max-width:520px){.tc{padding-top:20px}.tc .tb{font-size:9px;top:4px}}
 </style>
 </head>
 <body>
@@ -402,7 +415,7 @@ function moodSection(){
    ${v?`<div class="card"><div class="ct">${t('vb')}</div><div class="cb">${nf(v.valeur,0)} %</div><div class="s mu">${t(v.valeur<35?'v1':v.valeur<60?'v2':'v3')}</div>${spark(v.serie,0,Math.max(100,...r(v)),[])}<p>${t('vb_n')}</p></div>`:''}
   </div></section>`;
 }
-const topCard=c=>`<button class="tc" data-s="${esc(c.symbole)}"><span class="rk">#${c.rang}</span>${ring(c.score,56,5)}<b class="sy">${esc(c.symbole)}</b><div class="nm">${esc(c.nom)}</div><div class="pr">${usd(price(c))}</div><div class="s">${pc(c['ret7_%'])} <span class="mu">${t('d7')}</span></div>${mini(last30(c.symbole),126,30)}</button>`;
+const topCard=(c,i)=>`<button class="tc${i<3?' hot':''}" data-s="${esc(c.symbole)}">${i<3?`<span class="tb">${t('watch')}</span>`:''}<span class="rk">#${c.rang}</span>${ring(c.score,56,5)}<b class="sy">${esc(c.symbole)}</b><div class="nm">${esc(c.nom)}</div><div class="pr">${usd(price(c))}</div><div class="s">${pc(c['ret7_%'])} <span class="mu">${t('d7')}</span></div>${mini(last30(c.symbole),126,30)}</button>`;
 function movers(){
   if(!S.live)return '';
   const a=S.sc.classement.map(c=>({c,v:val(c,'d1')})).filter(x=>x.v!=null).sort((x,y)=>y.v-x.v);
@@ -586,7 +599,7 @@ function heroSection(){
    <div class="hh">${ring(c.score,64,6)}<div class="grow"><h3>${sym}${tag}</h3><span class="mu s">#${c.rang} · ${esc(c.nom)}</span></div><div class="hp"><span class="hpx">${usd(price(c))}</span>${star(c.symbole)}</div></div>
    <div class="hg"><div><span>${t('d1')}</span>${pc(x?x.var_24h:null)}</div><div><span>${t('d7')}</span>${pc(c['ret7_%'])}</div><div><span>${t('d30')}</span>${pc(c['ret30_%'])}</div><div><span>${t('vol')}</span>$${nf(c['volume_30j_Musd'],1)}M</div></div>
    <div class="hw">${sp?`<div>${mini(sp,160,44,'sp')}</div>`:''}${why}</div>
-   <p class="note">${t('recn')}</p><div class="go">${t('fiche')} ›</div></div></section>`;
+   ${planLine(c)}<div class="go">${t('fiche')} ›</div></div></section>`;
 }
 function mcCard(){
   const m=S.mc;
@@ -660,15 +673,6 @@ document.addEventListener('click',async e=>{
 });
 
 /* Accueil : coin n°1, grille 2x2, Top 5, fiabilité, carte du marché, newsletter */
-function home(){
-  if(!S.mcT||Date.now()-S.mcT>6e4){S.mcT=Date.now();loadMcap().then(()=>{if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()})}
-  if(S.al===undefined){S.al=null;j('data/allocation/allocation.json').then(x=>{S.al=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
-  if(S.tr===undefined){S.tr=null;j('data/track/track.json').then(x=>{S.tr=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
-  $('#view').innerHTML=`${metaStrip()}<p class="mu s" style="margin:8px 0 0">${t('sub')}</p><p class="disc">${t('disc')}</p>
-   ${allocSection()}${heroSection()}${gridSection()}
-   <section><h2>${t('top')}</h2><p class="mu s" style="margin:4px 0 0">${t('topn')}</p><div class="car">${topList().map(topCard).join('')}</div></section>
-   ${trackSection()}${apfSection()}${heatSection()}${nlSection()}${iosHint()}`;
-}
 /* ═════ v6 : allocation de référence ═════ */
 const N6={
 fr:{rec:"Le mieux classé par le modèle",recn:"Meilleur score du modèle parmi les coins liquides. Un classement, pas une promesse : voir la fiabilité plus bas.",al_t:"Allocation de référence",al_si:"Indice Alt Season",al_cible:"part d'altcoins visée",al_none:"Aucun altcoin n'est en tendance positive aujourd'hui : la part d'altcoins visée reste en BTC.",al_why:"BTC est l'actif principal. La part d'altcoins monte avec l'alt season. Les altcoins retenus sont ceux en tendance positive (au-dessus de leurs moyennes 50 et 100 jours, en hausse sur 30 jours, meilleurs que BTC), classés par le modèle.",al_bands:"Moins de 25 % : 10 % d'altcoins · 25-50 % : 20 % · 50-75 % : 40 % · 75 % et plus : 60 %",al_stop:"sortie de prudence (−12 %)",al_ref:"réf.",al_note:"Simulation, sans levier et sans argent réel. Pas un conseil en investissement.",apf:"Allocation de référence face à BTC",apf_n:"Simulation sans argent réel depuis le 6 octobre, base 100.",apf_a:"Allocation",apf_b:"BTC seul"},
@@ -691,6 +695,61 @@ function apfSection(){
   const path=k=>s.map((r,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(r[k]).toFixed(1)).join('');
   return `<section><h2>${t('apf')}</h2><p class="mu s" style="margin:4px 0 0">${t('apf_n')}</p><div class="card apf"><svg viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(100).toFixed(1)}" y2="${Y(100).toFixed(1)}" stroke="var(--bd)" stroke-dasharray="4 4"/>${K.map(k=>`<path d="${path(k[2])}" fill="none" stroke="${k[1]}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>
    <div class="apfl">${K.map(k=>`<span><i style="background:${k[1]}"></i>${t(k[0])} <b class="${last[k[2]]>=100?'up':'dn'}">${last[k[2]]>=100?'+':''}${nf(last[k[2]]-100,1)} %</b></span>`).join('')}</div></div></section>`;
+}
+/* ═════ v7 : accueil réorganisé ═════ */
+const STOP_PCT=15;
+const N7={
+fr:{watch:"À surveiller",pl_t:"Plan indicatif : entrée vers",pl_s:"stop de départ",pl_u:"le reste en USDT",pl_n:"Le stop monte avec le prix, de la même proportion, et ne redescend jamais : il sécurise les gains au fur et à mesure. Simulation, pas un conseil.",al_lvl:"Niveau de risque du moment",nv_prudent:"Prudent",nv_modere:"Modéré",nv_offensif:"Offensif",ar_btc_sous_moy200:"BTC sous sa moyenne à 200 jours",ar_vol_elevee:"volatilité de BTC élevée",ar_btc_sur_moy200:"BTC au-dessus de sa moyenne à 200 jours",ar_vol_faible:"volatilité faible",ar_alt_forte:"alt season marquée",ar_mixte:"signaux mixtes",bt_wait:"BTC : en attente, sa part reste en USDT. Retour quand BTC repasse au-dessus de ses moyennes à 50 et 200 jours",bt_in:"BTC : investi, stop montant de 25 %, niveau actuel",bt_px:"cours",al_note2:"Allocation indicative en simulation, sans levier, pas un conseil. Pilotage automatique : bientôt.",rb:"Mesurée sur le Top 5, positions de 20 jours",rd:"Voir le détail"},
+es:{watch:"A vigilar",pl_t:"Plan indicativo: entrada hacia",pl_s:"stop inicial",pl_u:"el resto en USDT",pl_n:"El stop sube con el precio, en la misma proporción, y nunca baja: asegura las ganancias poco a poco. Simulación, no es un consejo.",al_lvl:"Nivel de riesgo actual",nv_prudent:"Prudente",nv_modere:"Moderado",nv_offensif:"Ofensivo",ar_btc_sous_moy200:"BTC bajo su media de 200 días",ar_vol_elevee:"volatilidad de BTC alta",ar_btc_sur_moy200:"BTC sobre su media de 200 días",ar_vol_faible:"volatilidad baja",ar_alt_forte:"alt season marcada",ar_mixte:"señales mixtas",bt_wait:"BTC: en espera, su parte se queda en USDT. Vuelta cuando BTC supere sus medias de 50 y 200 días",bt_in:"BTC: invertido, stop ascendente del 25 %, nivel actual",bt_px:"precio",al_note2:"Asignación indicativa en simulación, sin apalancamiento, no es un consejo. Piloto automático: próximamente.",rb:"Medida sobre el Top 5, posiciones de 20 días",rd:"Ver el detalle"},
+en:{watch:"Watch",pl_t:"Indicative plan: entry around",pl_s:"starting stop",pl_u:"the rest in USDT",pl_n:"The stop rises with the price, in the same proportion, and never goes back down: it locks in gains as they build. Simulation, not advice.",al_lvl:"Current risk level",nv_prudent:"Cautious",nv_modere:"Moderate",nv_offensif:"Aggressive",ar_btc_sous_moy200:"BTC below its 200 day average",ar_vol_elevee:"high BTC volatility",ar_btc_sur_moy200:"BTC above its 200 day average",ar_vol_faible:"low volatility",ar_alt_forte:"strong alt season",ar_mixte:"mixed signals",bt_wait:"BTC: waiting, its share stays in USDT. Back in when BTC moves above its 50 and 200 day averages",bt_in:"BTC: invested, 25% rising stop, current level",bt_px:"price",al_note2:"Indicative allocation in simulation, no leverage, not advice. Auto-pilot: coming soon.",rb:"Measured on the Top 5, 20 day positions",rd:"Show details"}};
+for(const l in N7)Object.assign(T[l],N7[l]);
+function planLine(c){
+  const p=price(c),r=S.al&&S.al.repartition?S.al.repartition.usdt:null;
+  return `<p class="plan">${t('pl_t')} ${usd(p*.99)} – ${usd(p*1.01)} · ${t('pl_s')} ${usd(p*(1-STOP_PCT/100))} (−${STOP_PCT} %) · ${t('pl_u')}</p><p class="note">${t('pl_n')}</p>`;
+}
+function allocBand(){
+  const a=S.al;if(!a)return '';
+  const r=a.repartition||{usdt:0,btc:a.btc_pct,alts:a.alts_pct},b=a.btc;
+  const seg=(c,w,l)=>w>0?`<div class="${c}" style="width:${w}%">${w>=9?l+' '+w+' %':''}</div>`:'';
+  const why=(a.raisons||[]).map(k=>t('ar_'+k)).join(' · ');
+  const bt=b?(b.etat==='attente'?`${t('bt_wait')} (${t('bt_px')} ${usd(b.prix)}, 50 j ${usd(b.moy50)}, 200 j ${usd(b.moy200)}).`:`${t('bt_in')} ${usd(b.stop)}.`):'';
+  return `<section><h2>${t('al_t')}</h2><div class="card al"><div class="albar">${seg('u',r.usdt,'USDT')}${seg('b',r.btc,'BTC')}${seg('a',r.alts,'Alts')}</div>
+   <div class="alg"><span><i style="background:#64748b"></i>USDT ${r.usdt} %</span><span><i style="background:#fb923c"></i>BTC ${r.btc} %</span><span><i style="background:var(--ac)"></i>Alts ${r.alts} %</span></div>
+   ${a.niveau?`<p class="alv"><b>${t('al_lvl')} : ${t('nv_'+a.niveau)}</b> <span class="mu">(${why})</span></p>`:''}
+   ${bt?`<p class="alv mu">${bt}</p>`:''}<p class="bands">${t('al_note2')}</p></div></section>`;
+}
+function smoothPath(pts){
+  if(pts.length<3)return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  let d=`M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)},${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)},${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}
+  return d;
+}
+function reliaSection(){
+  const r=S.tr;if(!r)return '';
+  const s=r.score,c=r.composantes,v=s.valeur,pr=r.profil;
+  const ang=Math.PI*Math.max(0,Math.min(100,v||0))/100,gx=(44-36*Math.cos(ang)).toFixed(1),gy=(46-36*Math.sin(ang)).toFixed(1);
+  const gauge=`<svg width="96" height="58" viewBox="0 0 88 54" role="img" aria-label="${v}/100"><path d="M8 46 A36 36 0 0 1 80 46" fill="none" stroke="var(--bd)" stroke-width="8"/>${v!=null?`<path d="M8 46 A36 36 0 0 1 ${gx} ${gy}" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round"/>`:''}<text x="44" y="44" text-anchor="middle" style="font-size:19px;font-weight:700;fill:var(--tx)">${v!=null?v:'–'}</text></svg>`;
+  let curve='';
+  if(r.serie&&r.serie.length>2){
+    const sr=r.serie.slice(-60).map(x=>x[1]),lo=Math.min(...sr)-3,hi=Math.max(...sr)+3,W=200,H=44;
+    const pts=sr.map((y,i)=>[i/(sr.length-1)*W,H-(y-lo)/((hi-lo)||1)*H]);
+    curve=`<svg class="cv" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${smoothPath(pts)}" fill="none" stroke="var(--ac)" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${pts[pts.length-1][0]}" cy="${pts[pts.length-1][1].toFixed(1)}" r="3.2" fill="var(--ac)"/></svg>`;
+  }
+  const st=c?`<div class="st4"><div><span>${t('bat')}</span>${c.bat_btc} %</div><div><span>${t('pos')}</span>${c.positifs} %</div><div><span>${t('prot')}</span>${c.capital_protege} %</div></div>`:'';
+  const rows=(r.lots||[]).slice(0,6).map(l=>`<div class="lt"><span>${dfmt(l.date)}</span><span class="mu">${l.statut==='termine'?t('done'):t('day')+' '+l.jour+'/'+pr.horizon}</span><span>${pc(l.ret)}</span><span class="mu">${pc(l.btc)}</span></div>`).join('');
+  const sub=v!=null?`${s.lots} ${t('lots')}${s.provisoire?' · '+t('trk_p'):''}`:`${t('trk_w')} ${s.premiere_mesure?dfmt(s.premiere_mesure):'–'}`;
+  return `<section><h2>${t('trk')}</h2><div class="card tk"><div class="rl2">${gauge}${curve}</div><p class="mu s" style="margin:6px 0 0">${sub} · ${t('rb')}</p>
+   <details class="rd"><summary>${t('rd')}</summary>${st}<div class="lt h" style="margin-top:12px"><span>${t('lt_d')}</span><span>${t('lt_s')}</span><span>${t('lt_r')}</span><span>${t('lt_b')}</span></div>${rows}<p>${t('trk_n')}</p></details></div></section>`;
+}
+function home(){
+  if(!S.mcT||Date.now()-S.mcT>6e4){S.mcT=Date.now();loadMcap().then(()=>{if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()})}
+  if(S.al===undefined){S.al=null;j('data/allocation/allocation.json').then(x=>{S.al=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
+  if(S.tr===undefined){S.tr=null;j('data/track/track.json').then(x=>{S.tr=x;if(S.tab==='home'&&$('#view')&&!($('#nle')&&$('#nle').value))home()}).catch(()=>{})}
+  $('#view').innerHTML=`${metaStrip()}<p class="mu s" style="margin:8px 0 0">${t('sub')}</p><p class="disc">${t('disc')}</p>
+   ${heroSection()}${gridSection()}
+   <section><h2>${t('top')}</h2><p class="mu s" style="margin:4px 0 0">${t('topn')}</p><div class="car">${topList().map((c,i)=>topCard(c,i)).join('')}</div></section>
+   ${heatSection()}${allocBand()}${nlSection()}${reliaSection()}${iosHint()}`;
 }
 </script>
 </body>
