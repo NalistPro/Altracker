@@ -1,7 +1,7 @@
 {
- "maj": "2026-12-30",
- "date_decision": "2026-12-30",
- "alt_index": 41,
+ "maj": "2026-12-31",
+ "date_decision": "2026-12-31",
+ "alt_index": 38,
  "tranche": "25-50",
  "alts_cible_pct": 20,
  "alts_pct": 20,
@@ -14,40 +14,40 @@
    "nom": "Pieverse",
    "poids": 4.0,
    "score": 100,
-   "prix": 4.284,
-   "stop": 3.76992
+   "prix": 4.1487,
+   "stop": 3.650856
   },
   {
    "symbole": "ALGO",
    "nom": "Algorand",
    "poids": 4.0,
    "score": 98,
-   "prix": 0.1176,
-   "stop": 0.103488
+   "prix": 0.1122,
+   "stop": 0.098736
   },
   {
    "symbole": "JST",
    "nom": "JUST",
    "poids": 4.0,
    "score": 96,
-   "prix": 0.18718,
-   "stop": 0.164718
+   "prix": 0.17503,
+   "stop": 0.154026
   },
   {
    "symbole": "VVV",
    "nom": "Venice Token",
    "poids": 4.0,
-   "score": 93,
-   "prix": 36.514,
-   "stop": 32.13232
+   "score": 95,
+   "prix": 34.801,
+   "stop": 30.62488
   },
   {
    "symbole": "STRK",
    "nom": "Starknet",
    "poids": 4.0,
-   "score": 71,
-   "prix": 0.07363,
-   "stop": 0.064794
+   "score": 82,
+   "prix": 0.07728,
+   "stop": 0.068006
   }
  ],
  "stop_pct": -12,
@@ -481,6 +481,11 @@
    "2026-12-30",
    58.45,
    60.39
+  ],
+  [
+   "2026-12-31",
+   57.72,
+   59.19
   ]
  ],
  "depart": "2026-10-06",

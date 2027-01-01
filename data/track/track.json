@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-30",
+ "maj": "2026-12-31",
  "profil": {
   "nom": "Père de famille",
   "objectif": 12.0,
@@ -8,8 +8,8 @@
  },
  "score": {
   "valeur": 53,
-  "lots": 65,
-  "picks": 325,
+  "lots": 66,
+  "picks": 330,
   "provisoire": false,
   "premiere_mesure": "2026-10-26",
   "poids": [
@@ -21,11 +21,11 @@
  "composantes": {
   "valeur": 53,
   "bat_btc": 67,
-  "positifs": 33,
+  "positifs": 34,
   "capital_protege": 54,
-  "objectif": 18,
+  "objectif": 19,
   "stop": 46,
-  "picks": 325
+  "picks": 330
  },
  "serie": [
   [
@@ -291,15 +291,35 @@
   [
    "2026-12-30",
    53
+  ],
+  [
+   "2026-12-31",
+   53
   ]
  ],
  "lots": [
   {
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "statut": "en_cours",
    "jour": 0,
    "ret": 0.0,
    "btc": 0.0,
+   "objectif": 0,
+   "stop": 0,
+   "picks": [
+    "PIEVERSE",
+    "ALGO",
+    "JST",
+    "VVV",
+    "ONDO"
+   ]
+  },
+  {
+   "date": "2026-12-30",
+   "statut": "en_cours",
+   "jour": 1,
+   "ret": -4.65,
+   "btc": -1.23,
    "objectif": 0,
    "stop": 0,
    "picks": [
@@ -313,11 +333,11 @@
   {
    "date": "2026-12-29",
    "statut": "en_cours",
-   "jour": 1,
-   "ret": -0.81,
-   "btc": 4.0,
+   "jour": 2,
+   "ret": -5.19,
+   "btc": 2.72,
    "objectif": 0,
-   "stop": 1,
+   "stop": 2,
    "picks": [
     "ALGO",
     "PIEVERSE",
@@ -329,11 +349,11 @@
   {
    "date": "2026-12-28",
    "statut": "en_cours",
-   "jour": 2,
-   "ret": 0.26,
-   "btc": 1.99,
+   "jour": 3,
+   "ret": -4.14,
+   "btc": 0.73,
    "objectif": 0,
-   "stop": 0,
+   "stop": 2,
    "picks": [
     "ALGO",
     "PIEVERSE",
@@ -345,11 +365,11 @@
   {
    "date": "2026-12-27",
    "statut": "en_cours",
-   "jour": 3,
-   "ret": 5.24,
-   "btc": 1.46,
+   "jour": 4,
+   "ret": 1.6,
+   "btc": 0.2,
    "objectif": 2,
-   "stop": 0,
+   "stop": 1,
    "picks": [
     "PIEVERSE",
     "ALGO",
@@ -361,9 +381,9 @@
   {
    "date": "2026-12-26",
    "statut": "en_cours",
-   "jour": 4,
-   "ret": 2.22,
-   "btc": 1.33,
+   "jour": 5,
+   "ret": -0.33,
+   "btc": 0.08,
    "objectif": 0,
    "stop": 0,
    "picks": [
@@ -377,9 +397,9 @@
   {
    "date": "2026-12-25",
    "statut": "en_cours",
-   "jour": 5,
-   "ret": 5.56,
-   "btc": 0.19,
+   "jour": 6,
+   "ret": 1.95,
+   "btc": -1.05,
    "objectif": 2,
    "stop": 0,
    "picks": [
@@ -393,27 +413,11 @@
   {
    "date": "2026-12-24",
    "statut": "en_cours",
-   "jour": 6,
-   "ret": 4.31,
-   "btc": 1.6,
+   "jour": 7,
+   "ret": 0.75,
+   "btc": 0.35,
    "objectif": 1,
    "stop": 1,
-   "picks": [
-    "PIEVERSE",
-    "ALGO",
-    "VVV",
-    "TRX",
-    "POL"
-   ]
-  },
-  {
-   "date": "2026-12-23",
-   "statut": "en_cours",
-   "jour": 7,
-   "ret": 5.69,
-   "btc": 6.23,
-   "objectif": 2,
-   "stop": 0,
    "picks": [
     "PIEVERSE",
     "ALGO",
