@@ -1,5 +1,5 @@
 {
- "date_utc": "2026-12-31T07:59:19.297643+00:00",
+ "date_utc": "2027-01-01T08:24:55.130546+00:00",
  "parametres": {
   "horizon_jours": 20,
   "etiquette": "top 30% de l'univers sur 20 j",
@@ -15,19 +15,19 @@
   "cout_par_cycle_%": 0.4,
   "coins": 60,
   "indicateurs": 38,
-  "periodes_test": 48,
+  "periodes_test": 49,
   "test_du": "2023-01-01",
-  "test_au": "2026-12-10"
+  "test_au": "2026-12-11"
  },
  "qualite_prediction": {
   "auc": 0.554,
-  "ic_rang_moyen": 0.042,
+  "ic_rang_moyen": 0.041,
   "ic_t_stat_sans_chevauchement": 1.5,
   "ic_rang_momentum30_reference": 0.011
  },
  "strategies_top5": {
   "modele_top5": {
-   "rendement_moyen_20j_%": 4.02,
+   "rendement_moyen_20j_%": 4.0,
    "rendement_median_20j_%": 0.78,
    "periodes_positives_%": 52.4,
    "multiple_cumule_median": 6.98,
@@ -38,7 +38,7 @@
   },
   "modele_top5_liquide": {
    "rendement_moyen_20j_%": 2.07,
-   "rendement_median_20j_%": -0.3,
+   "rendement_median_20j_%": -0.29,
    "periodes_positives_%": 49.1,
    "multiple_cumule_median": 1.87,
    "multiple_cumule_min_max": [
@@ -47,9 +47,9 @@
    ]
   },
   "momentum30_top5": {
-   "rendement_moyen_20j_%": 5.03,
-   "rendement_median_20j_%": 2.15,
-   "periodes_positives_%": 55.1,
+   "rendement_moyen_20j_%": 5.04,
+   "rendement_median_20j_%": 2.16,
+   "periodes_positives_%": 55.2,
    "multiple_cumule_median": 10.66,
    "multiple_cumule_min_max": [
     2.47,
@@ -57,8 +57,8 @@
    ]
   },
   "momentum90_top5": {
-   "rendement_moyen_20j_%": 5.09,
-   "rendement_median_20j_%": 2.53,
+   "rendement_moyen_20j_%": 5.08,
+   "rendement_median_20j_%": 2.5,
    "periodes_positives_%": 56.3,
    "multiple_cumule_median": 10.77,
    "multiple_cumule_min_max": [
@@ -73,17 +73,17 @@
    "multiple_cumule_median": 1.89,
    "multiple_cumule_min_max": [
     1.71,
-    2.37
+    2.43
    ]
   },
   "btc": {
    "rendement_moyen_20j_%": 1.6,
-   "rendement_median_20j_%": 0.22,
+   "rendement_median_20j_%": 0.23,
    "periodes_positives_%": 51.2,
    "multiple_cumule_median": 1.93,
    "multiple_cumule_min_max": [
     1.66,
-    2.15
+    2.22
    ]
   }
  },
@@ -111,61 +111,61 @@
    "btc": -0.38
   },
   "2026": {
-   "modele_top5": 7.3,
+   "modele_top5": 7.2,
    "modele_top5_liquide": 0.35,
-   "momentum30_top5": 6.83,
-   "univers_equipondere": 0.24,
-   "btc": -3.39
+   "momentum30_top5": 6.84,
+   "univers_equipondere": 0.25,
+   "btc": -3.37
   }
  },
  "indicateurs_les_plus_utiles": [
   {
    "nom": "dd365",
-   "importance": 0.0291
-  },
-  {
-   "nom": "liq30",
-   "importance": 0.0165
+   "importance": 0.0297
   },
   {
    "nom": "dd_ath",
-   "importance": 0.0137
+   "importance": 0.0156
   },
   {
    "nom": "atr14",
-   "importance": 0.012
+   "importance": 0.0134
   },
   {
    "nom": "btc_ret30",
-   "importance": 0.0106
+   "importance": 0.0118
   },
   {
    "nom": "corr_btc60",
-   "importance": 0.0102
-  },
-  {
-   "nom": "btc_dist200",
-   "importance": 0.0092
+   "importance": 0.0109
   },
   {
    "nom": "rk_vol_rel",
-   "importance": 0.0088
+   "importance": 0.0108
   },
   {
-   "nom": "rk_dd90",
-   "importance": 0.0076
+   "nom": "liq30",
+   "importance": 0.0103
   },
   {
-   "nom": "rk_vol30",
-   "importance": 0.0074
-  },
-  {
-   "nom": "rel30",
-   "importance": 0.0048
+   "nom": "ret60",
+   "importance": 0.0079
   },
   {
    "nom": "vol_ratio",
-   "importance": 0.0047
+   "importance": 0.006
+  },
+  {
+   "nom": "rk_ret90",
+   "importance": 0.0057
+  },
+  {
+   "nom": "rel30",
+   "importance": 0.005
+  },
+  {
+   "nom": "dist_sma50",
+   "importance": 0.0045
   }
  ],
  "avertissements": [
