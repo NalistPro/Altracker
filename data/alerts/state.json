@@ -1,12 +1,5 @@
 {
  "top5": {
-  "2026-12-01": [
-   "JST",
-   "TRX",
-   "PIEVERSE",
-   "VVV",
-   "WLFI"
-  ],
   "2026-12-03": [
    "JST",
    "TRX",
@@ -204,6 +197,13 @@
    "POL"
   ],
   "2026-12-31": [
+   "PIEVERSE",
+   "ALGO",
+   "JST",
+   "VVV",
+   "ONDO"
+  ],
+  "2027-01-01": [
    "PIEVERSE",
    "ALGO",
    "JST",
