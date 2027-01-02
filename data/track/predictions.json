@@ -3008,5 +3008,40 @@
     "score": 91
    }
   ]
+ },
+ {
+  "date": "2027-01-01",
+  "picks": [
+   {
+    "symbole": "PIEVERSE",
+    "nom": "Pieverse",
+    "prix": 4.2915,
+    "score": 100
+   },
+   {
+    "symbole": "ALGO",
+    "nom": "Algorand",
+    "prix": 0.1067,
+    "score": 98
+   },
+   {
+    "symbole": "JST",
+    "nom": "JUST",
+    "prix": 0.17394,
+    "score": 96
+   },
+   {
+    "symbole": "VVV",
+    "nom": "Venice Token",
+    "prix": 36.516,
+    "score": 95
+   },
+   {
+    "symbole": "ONDO",
+    "nom": "Ondo",
+    "prix": 0.1356,
+    "score": 93
+   }
+  ]
  }
 ]
